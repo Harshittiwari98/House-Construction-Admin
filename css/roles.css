@@ -1,0 +1,121 @@
+
+.role-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.role-header p {
+    color: #666;
+    margin-top: 5px;
+}
+
+#addRoleBtn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.role-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin: 20px 0;
+}
+
+.role-stat-card,
+.role-table-card {
+    background: white;
+    padding: 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.role-stat-card p {
+    color: #666;
+}
+
+.role-stat-card h2 {
+    font-size: 28px;
+    margin-top: 10px;
+}
+
+.role-table-card {
+    overflow-x: auto;
+}
+
+.role-table-card table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.role-table-card th,
+.role-table-card td {
+    padding: 13px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+@media (max-width: 650px) {
+    .role-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .role-header {
+        align-items: flex-start;
+        gap: 12px;
+        flex-direction: column;
+    }
+}
+#roleForm {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+#roleForm .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#roleForm input,
+#roleForm textarea,
+#roleForm select {
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+#roleForm textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+#roleForm button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#saveRoleBtn {
+    background: #2563eb;
+    color: white;
+}
+
+#cancelRoleBtn {
+    background: #e5e7eb;
+    color: #333;
+}
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+}

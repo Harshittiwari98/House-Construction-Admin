@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Permission</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/permissions.css">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Construction Admin</h2>
+
+        <nav>
+            <a href="index.html" class="menu-item">Dashboard</a>
+            <a href="#" class="menu-item">User Management</a>
+            <a href="#" class="menu-item">Role Management</a>
+            <a href="permissions.html" class="menu-item active">Permission Management</a>
+            <a href="projects.html" class="menu-item">Project Management</a>
+            <a href="customers.html" class="menu-item">Customer Management</a>
+            <a href="sites.html" class="menu-item">Site Management</a>
+            <a href="vendors.html" class="menu-item">Vendor Management</a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Add Permission</h2>
+            <span>Admin Panel</span>
+        </header>
+
+        <section class="permission-header">
+            <div>
+                <h1>Create New Permission</h1>
+                <p>Define access permissions for system modules.</p>
+            </div>
+
+            <a href="permissions.html" class="permission-add-btn">
+                ← Back to Permissions
+            </a>
+        </section>
+
+        <!-- Permission Form -->
+        <section class="permission-form-card">
+
+            <form>
+
+                <h3 class="permission-form-title">Permission Information</h3>
+
+                <div class="permission-form-grid">
+
+                    <div class="permission-form-group">
+                        <label>Permission ID</label>
+                        <input type="text" placeholder="Example: PER-009">
+                    </div>
+
+                    <div class="permission-form-group">
+                        <label>Permission Name *</label>
+                        <input type="text" placeholder="Example: Create Users" required>
+                    </div>
+
+                    <div class="permission-form-group">
+                        <label>Select Module *</label>
+                        <select required>
+                            <option value="">Select Module</option>
+                            <option>User Management</option>
+                            <option>Role Management</option>
+                            <option>Project Management</option>
+                            <option>Customer Management</option>
+                            <option>Site Management</option>
+                            <option>Vendor Management</option>
+                            <option>Material Management</option>
+                            <option>Inventory Management</option>
+                            <option>Payment Management</option>
+                            <option>Reports & Analytics</option>
+                        </select>
+                    </div>
+
+                    <div class="permission-form-group">
+                        <label>Permission Type *</label>
+                        <select required>
+                            <option value="">Select Permission Type</option>
+                            <option>View</option>
+                            <option>Create</option>
+                            <option>Edit</option>
+                            <option>Delete</option>
+                            <option>Manage</option>
+                        </select>
+                    </div>
+
+                    <div class="permission-form-group">
+                        <label>Status *</label>
+                        <select required>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                    <div class="permission-form-group permission-full-width">
+                        <label>Description</label>
+                        <textarea rows="4"
+                            placeholder="Describe what this permission allows users to do..."></textarea>
+                    </div>
+
+                </div>
+
+                <div class="permission-form-actions">
+                    <a href="permissions.html" class="permission-cancel-btn">
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="permission-save-btn">
+                        Save Permission
+                    </button>
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity Logs</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/activity-logs.css">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Construction Admin</h2>
+
+        <a href="index.html" class="menu-item">🏠 Dashboard</a>
+        <a href="#" class="menu-item">👤 User Management</a>
+        <a href="#" class="menu-item">🔑 Role Management</a>
+        <a href="permissions.html" class="menu-item">🔐 Permission Management</a>
+        <a href="projects.html" class="menu-item">📁 Project Management</a>
+        <a href="customers.html" class="menu-item">👥 Customer Management</a>
+        <a href="sites.html" class="menu-item">🏗️ Site Management</a>
+        <a href="vendors.html" class="menu-item">🏢 Vendor Management</a>
+        <a href="worker.html" class="menu-item">👷 Worker Management</a>
+        <a href="materials.html" class="menu-item">🧱 Material Management</a>
+        <a href="payments.html" class="menu-item">💳 Payment Management</a>
+        <a href="reports.html" class="menu-item">📊 Reports & Analytics</a>
+        <a href="activity-logs.html" class="menu-item active">📋 Activity Logs</a>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Activity Logs</h2>
+            <div>Admin</div>
+        </header>
+
+        <section class="activity-header">
+            <div>
+                <h1>Activity Logs</h1>
+                <p>Track user activities and system operations</p>
+            </div>
+        </section>
+
+        <!-- Summary Cards -->
+        <section class="activity-stats">
+
+            <div class="activity-stat-card">
+                <h3>Total Activities</h3>
+                <h2>1,250</h2>
+                <p>All recorded activities</p>
+            </div>
+
+            <div class="activity-stat-card">
+                <h3>Today's Activities</h3>
+                <h2>45</h2>
+                <p>Activities recorded today</p>
+            </div>
+
+            <div class="activity-stat-card">
+                <h3>Active Users</h3>
+                <h2>18</h2>
+                <p>Users performing activities</p>
+            </div>
+
+            <div class="activity-stat-card">
+                <h3>Failed Activities</h3>
+                <h2>3</h2>
+                <p>Failed operations</p>
+            </div>
+
+        </section>
+
+        <!-- Activity Filters -->
+        <section class="activity-filter-card">
+
+            <h2>Filter Activities</h2>
+
+            <div class="activity-filter-grid">
+
+                <div class="activity-filter-group">
+                    <label for="userFilter">User</label>
+                    <select id="userFilter">
+                        <option>All Users</option>
+                        <option>Rahul Sharma</option>
+                        <option>Priya Patel</option>
+                        <option>Amit Verma</option>
+                        <option>Admin</option>
+                    </select>
+                </div>
+
+                <div class="activity-filter-group">
+                    <label for="moduleFilter">Module</label>
+                    <select id="moduleFilter">
+                        <option>All Modules</option>
+                        <option>User Management</option>
+                        <option>Project Management</option>
+                        <option>Vendor Management</option>
+                        <option>Payment Management</option>
+                        <option>Worker Management</option>
+                    </select>
+                </div>
+
+                <div class="activity-filter-group">
+                    <label for="actionFilter">Action</label>
+                    <select id="actionFilter">
+                        <option>All Actions</option>
+                        <option>Create</option>
+                        <option>Update</option>
+                        <option>Delete</option>
+                        <option>Login</option>
+                    </select>
+                </div>
+
+                <div class="activity-filter-group">
+                    <label for="dateFilter">Date</label>
+                    <input type="date" id="dateFilter">
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Activity History -->
+        <section class="activity-table-section">
+
+            <div class="activity-table-header">
+                <h2>Activity History</h2>
+                <span>Recent system activities</span>
+            </div>
+
+            <div class="activity-table-card">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Log ID</th>
+                            <th>Date & Time</th>
+                            <th>User</th>
+                            <th>Module</th>
+                            <th>Action</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>LOG-001</td>
+                            <td>03-12-2026 10:30 AM</td>
+                            <td>Rahul Sharma</td>
+                            <td>User Management</td>
+                            <td>Create</td>
+                            <td>New user created</td>
+                            <td><span class="activity-status success">Success</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>LOG-002</td>
+                            <td>03-12-2026 11:15 AM</td>
+                            <td>Priya Patel</td>
+                            <td>Project Management</td>
+                            <td>Update</td>
+                            <td>Project details updated</td>
+                            <td><span class="activity-status success">Success</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>LOG-003</td>
+                            <td>03-12-2026 12:00 PM</td>
+                            <td>Amit Verma</td>
+                            <td>Vendor Management</td>
+                            <td>Create</td>
+                            <td>New vendor registered</td>
+                            <td><span class="activity-status success">Success</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>LOG-004</td>
+                            <td>03-12-2026 01:20 PM</td>
+                            <td>Admin</td>
+                            <td>Payment Management</td>
+                            <td>Delete</td>
+                            <td>Payment deletion failed</td>
+                            <td><span class="activity-status failed">Failed</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>LOG-005</td>
+                            <td>03-12-2026 02:10 PM</td>
+                            <td>Rahul Sharma</td>
+                            <td>Worker Management</td>
+                            <td>Update</td>
+                            <td>Worker information updated</td>
+                            <td><span class="activity-status success">Success</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>LOG-006</td>
+                            <td>03-12-2026 03:00 PM</td>
+                            <td>Admin</td>
+                            <td>Authentication</td>
+                            <td>Login</td>
+                            <td>User logged into the system</td>
+                            <td><span class="activity-status success">Success</span></td>
+                        </tr>
+
+                    </tbody>
+                </table>
+
+            </div>
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>

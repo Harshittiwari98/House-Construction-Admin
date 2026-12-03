@@ -1,3 +1,11 @@
+// Check whether the user is logged in
+if (
+    window.location.pathname.endsWith("/index.html") &&
+    sessionStorage.getItem("isLoggedIn") !== "true"
+) {
+    window.location.href = "login.html";
+}
+
 
 const menuItems = document.querySelectorAll(".menu-item");
 
@@ -72,7 +80,11 @@ menuItems.forEach(item => {
 
     item.addEventListener("click", function(event) {
 
-        event.preventDefault();
+        if (this.getAttribute("href") !== "#") {
+    return;
+}
+
+event.preventDefault();
 
         // Remove previous active class
         menuItems.forEach(link => {
@@ -92,6 +104,18 @@ menuItems.forEach(item => {
             content.innerHTML = dashboardHTML;
             return;
         }
+
+        // User Management page
+       if (selectedPage === "User Management") {
+    showUserManagement();
+    return;
+}
+// Role Management page
+if (selectedPage === "Role Management") {
+    showRoleManagement();
+    return;
+}
+
 
         // Get module information
         const module = modules[selectedPage];
@@ -150,3 +174,42 @@ menuItems.forEach(item => {
     });
 
 });
+
+
+
+// Open User Management or Role Management from another page
+window.addEventListener("DOMContentLoaded", function () {
+
+    const params = new URLSearchParams(window.location.search);
+    const requestedPage = params.get("page");
+
+    if (requestedPage === "User Management") {
+        pageTitle.textContent = "User Management";
+        menuItems.forEach(item => item.classList.remove("active"));
+
+        const userMenu = document.querySelector(
+            '[data-page="User Management"]'
+        );
+
+        if (userMenu) userMenu.classList.add("active");
+
+        showUserManagement();
+    }
+
+    else if (requestedPage === "Role Management") {
+        pageTitle.textContent = "Role Management";
+        menuItems.forEach(item => item.classList.remove("active"));
+
+        const roleMenu = document.querySelector(
+            '[data-page="Role Management"]'
+        );
+
+        if (roleMenu) roleMenu.classList.add("active");
+
+        showRoleManagement();
+    }
+
+});
+
+
+

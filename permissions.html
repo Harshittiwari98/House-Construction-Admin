@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permission Management</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/permissions.css">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Construction Admin</h2>
+
+       
+<nav>
+    <a href="index.html" class="menu-item">Dashboard</a>
+
+    <a href="index.html?page=User Management" class="menu-item">
+        User Management
+    </a>
+
+    <a href="index.html?page=Role Management" class="menu-item">
+        Role Management
+    </a>
+
+    <a href="permissions.html" class="menu-item active">
+        Permission Management
+    </a>
+
+    <a href="projects.html" class="menu-item">Project Management</a>
+    <a href="customers.html" class="menu-item">Customer Management</a>
+    <a href="sites.html" class="menu-item">Site Management</a>
+    <a href="vendors.html" class="menu-item">Vendor Management</a>
+    <a href="worker.html" class="menu-item">Worker Management</a>
+</nav>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Permission Management</h2>
+            <span>Admin Panel</span>
+        </header>
+
+        <section class="permission-header">
+            <div>
+                <h1>Permissions</h1>
+                <p>Manage access permissions for different modules.</p>
+            </div>
+
+            <a href="add-permission.html" class="permission-add-btn">
+                + Add Permission
+            </a>
+        </section>
+
+        <!-- Statistics -->
+        <section class="permission-stats">
+
+            <div class="permission-stat-card">
+                <h3>Total Permissions</h3>
+                <h2>12</h2>
+            </div>
+
+            <div class="permission-stat-card">
+                <h3>Active Permissions</h3>
+                <h2>10</h2>
+            </div>
+
+            <div class="permission-stat-card">
+                <h3>Inactive Permissions</h3>
+                <h2>2</h2>
+            </div>
+
+        </section>
+
+        <!-- Permission Table -->
+        <section class="permission-table-card">
+
+            <h2>Permission List</h2>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Permission ID</th>
+                            <th>Permission Name</th>
+                            <th>Module</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>PER-001</td>
+                            <td>View Users</td>
+                            <td>User Management</td>
+                            <td>View registered users</td>
+                            <td><span class="permission-status active">Active</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PER-002</td>
+                            <td>Create Users</td>
+                            <td>User Management</td>
+                            <td>Add new users</td>
+                            <td><span class="permission-status active">Active</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PER-003</td>
+                            <td>Edit Users</td>
+                            <td>User Management</td>
+                            <td>Update user information</td>
+                            <td><span class="permission-status active">Active</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PER-004</td>
+                            <td>Delete Users</td>
+                            <td>User Management</td>
+                            <td>Remove users</td>
+                            <td><span class="permission-status inactive">Inactive</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PER-005</td>
+                            <td>View Projects</td>
+                            <td>Project Management</td>
+                            <td>View construction projects</td>
+                            <td><span class="permission-status active">Active</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PER-006</td>
+                            <td>Create Projects</td>
+                            <td>Project Management</td>
+                            <td>Add new projects</td>
+                            <td><span class="permission-status active">Active</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PER-007</td>
+                            <td>Manage Vendors</td>
+                            <td>Vendor Management</td>
+                            <td>Manage vendor information</td>
+                            <td><span class="permission-status active">Active</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PER-008</td>
+                            <td>View Reports</td>
+                            <td>Reports & Analytics</td>
+                            <td>Access management reports</td>
+                            <td><span class="permission-status inactive">Inactive</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>

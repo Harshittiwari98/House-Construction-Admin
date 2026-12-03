@@ -1,87 +1,105 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>House Construction Admin Panel</title>
+    <title>BuildMaster - House Construction Admin Panel</title>
+
+    <!-- CSS Files -->
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/users.css">
+    <link rel="stylesheet" href="css/roles.css">
 </head>
+
 <body>
 
     <div class="app">
 
         <!-- Sidebar -->
         <aside class="sidebar">
+
             <div class="logo">
                 <h2>Build<span>Master</span></h2>
                 <p>Construction Management</p>
             </div>
 
             <div class="menu">
+
+                <!-- Main Menu -->
                 <p class="menu-heading">MAIN MENU</p>
 
                 <a href="#" class="menu-item active" data-page="Dashboard">
                     <span>▦</span> Dashboard
                 </a>
 
+                <!-- Administration -->
                 <p class="menu-heading">ADMINISTRATION</p>
 
                 <a href="#" class="menu-item" data-page="User Management">
                     <span>👥</span> User Management
                 </a>
+
                 <a href="#" class="menu-item" data-page="Role Management">
                     <span>🔐</span> Role Management
                 </a>
-                <a href="#" class="menu-item" data-page="Permission Management">
-                    <span>🛡</span> Permission Management
-                </a>
-                <a href="#" class="menu-item" data-page="Site Management">
-                    <span>🏢</span> Site Management
-                </a>
-                <a href="#" class="menu-item" data-page="Module Management">
-                    <span>▣</span> Module Management
+
+                <a href="permissions.html" class="menu-item">
+                    <span>🔑</span> Permission Management
                 </a>
 
+                <!-- Operations -->
                 <p class="menu-heading">OPERATIONS</p>
 
-                <a href="#" class="menu-item" data-page="Vendor Management">
-                    <span>🏭</span> Vendor Management
+                <a href="projects.html" class="menu-item">
+                    <span>📁</span> Project Management
                 </a>
-                <a href="#" class="menu-item" data-page="Worker Management">
+
+                <a href="sites.html" class="menu-item">
+                    <span>🏗️</span> Site Management
+                </a>
+
+                <a href="customers.html" class="menu-item">
+                    <span>👥</span> Customer Management
+                </a>
+
+                <a href="vendors.html" class="menu-item">
+                    <span>🏢</span> Vendor Management
+                </a>
+
+                <a href="worker.html" class="menu-item">
                     <span>👷</span> Worker Management
                 </a>
-                <a href="#" class="menu-item" data-page="Customer Management">
-                    <span>🤝</span> Customer Management
-                </a>
-                <a href="#" class="menu-item" data-page="Project Management">
-                    <span>🏗</span> Project Management
-                </a>
-                <a href="#" class="menu-item" data-page="Material Management">
+
+                <a href="materials.html" class="menu-item">
                     <span>🧱</span> Material Management
                 </a>
-                <a href="#" class="menu-item" data-page="Inventory Management">
-                    <span>📦</span> Inventory Management
-                </a>
-                <a href="#" class="menu-item" data-page="Payment Management">
+
+                <a href="payments.html" class="menu-item">
                     <span>💳</span> Payment Management
                 </a>
 
+                <!-- Analysis -->
                 <p class="menu-heading">ANALYSIS</p>
 
-                <a href="#" class="menu-item" data-page="Reports & Analytics">
+                <a href="reports.html" class="menu-item">
                     <span>📊</span> Reports & Analytics
                 </a>
-                <a href="#" class="menu-item" data-page="Activity Logs">
+
+                <a href="activity-logs.html" class="menu-item">
                     <span>📋</span> Activity Logs
                 </a>
+
             </div>
         </aside>
 
         <!-- Main Content -->
         <main class="main-content">
 
+            <!-- Topbar -->
             <header class="topbar">
+
                 <div>
                     <h2 id="page-title">Dashboard</h2>
                     <p>Welcome to your construction management system</p>
@@ -89,17 +107,21 @@
 
                 <div class="profile">
                     <span>🔔</span>
+
                     <div class="avatar">A</div>
+
                     <div>
                         <strong>Admin</strong>
                         <small>Super Administrator</small>
                     </div>
                 </div>
+
             </header>
 
+            <!-- Dashboard Content -->
             <section class="content" id="content">
 
-                <!-- Dashboard -->
+                <!-- Statistics -->
                 <div class="stats">
 
                     <div class="stat-card">
@@ -128,19 +150,26 @@
 
                 </div>
 
+                <!-- Welcome Section -->
                 <div class="welcome-card">
+
                     <h2>Construction Management Overview</h2>
+
                     <p>
                         Manage your construction sites, projects, users,
                         vendors, workers, materials and payments from
                         one centralized dashboard.
                     </p>
+
                 </div>
 
+                <!-- Recent Projects -->
                 <div class="table-card">
+
                     <h3>Recent Projects</h3>
 
                     <table>
+
                         <thead>
                             <tr>
                                 <th>Project Name</th>
@@ -151,35 +180,50 @@
                         </thead>
 
                         <tbody>
+
                             <tr>
                                 <td>Residential Building</td>
                                 <td>Indore</td>
-                                <td><span class="status ongoing">Ongoing</span></td>
+                                <td>
+                                    <span class="status ongoing">Ongoing</span>
+                                </td>
                                 <td>65%</td>
                             </tr>
 
                             <tr>
                                 <td>Commercial Complex</td>
                                 <td>Bhopal</td>
-                                <td><span class="status completed">Completed</span></td>
+                                <td>
+                                    <span class="status completed">Completed</span>
+                                </td>
                                 <td>100%</td>
                             </tr>
 
                             <tr>
                                 <td>Office Construction</td>
                                 <td>Ujjain</td>
-                                <td><span class="status pending">Pending</span></td>
+                                <td>
+                                    <span class="status pending">Pending</span>
+                                </td>
                                 <td>10%</td>
                             </tr>
+
                         </tbody>
+
                     </table>
+
                 </div>
 
             </section>
 
         </main>
+
     </div>
 
+    <!-- JavaScript Files -->
     <script src="js/script.js"></script>
+    <script src="js/roles.js"></script>
+    <script src="js/users.js"></script>
+
 </body>
 </html>

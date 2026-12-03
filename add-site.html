@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New Site</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/sites.css">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Construction Admin</h2>
+
+        <nav>
+            <a href="index.html" class="menu-item">Dashboard</a>
+            <a href="index.html" class="menu-item">User Management</a>
+            <a href="index.html" class="menu-item">Role Management</a>
+            <a href="projects.html" class="menu-item">Project Management</a>
+            <a href="customers.html" class="menu-item">Customer Management</a>
+            <a href="sites.html" class="menu-item active">Site Management</a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Add New Site</h2>
+            <span>Admin</span>
+        </header>
+
+        <section class="content">
+
+            <div class="site-header">
+                <div>
+                    <h2>Site Information</h2>
+                    <p>Enter the construction site details below.</p>
+                </div>
+
+                <a href="sites.html" class="back-btn">
+                    ← Back to Sites
+                </a>
+            </div>
+
+            <!-- Add Site Form -->
+            <div class="site-form-card">
+
+                <form id="addSiteForm">
+
+                    <h3>Basic Information</h3>
+
+                    <div class="site-form-grid">
+
+                        <div class="form-group">
+                            <label>Site Name *</label>
+                            <input type="text" placeholder="Enter site name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Site Code *</label>
+                            <input type="text" placeholder="Example: SITE-004" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Project *</label>
+                            <select required>
+                                <option value="">Select Project</option>
+                                <option>Residential Building</option>
+                                <option>Commercial Complex</option>
+                                <option>Office Construction</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Site Manager *</label>
+                            <select required>
+                                <option value="">Select Manager</option>
+                                <option>Amit Verma</option>
+                                <option>Rohit Jain</option>
+                                <option>Neha Sharma</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Contact Number *</label>
+                            <input type="tel" placeholder="Enter contact number" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Site Status</label>
+                            <select>
+                                <option>Active</option>
+                                <option>Pending</option>
+                                <option>Completed</option>
+                                <option>On Hold</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <h3 class="form-section-title">Location Details</h3>
+
+                    <div class="site-form-grid">
+
+                        <div class="form-group">
+                            <label>City *</label>
+                            <input type="text" placeholder="Enter city" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>State *</label>
+                            <input type="text" placeholder="Enter state" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>PIN Code</label>
+                            <input type="text" placeholder="Enter PIN code">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Full Site Address *</label>
+                            <textarea rows="3" placeholder="Enter complete site address" required></textarea>
+                        </div>
+
+                    </div>
+
+                    <h3 class="form-section-title">Project Timeline</h3>
+
+                    <div class="site-form-grid">
+
+                        <div class="form-group">
+                            <label>Start Date *</label>
+                            <input type="date" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Expected Completion Date</label>
+                            <input type="date">
+                        </div>
+
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Description</label>
+                        <textarea rows="4" placeholder="Enter additional site information"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <a href="sites.html" class="cancel-btn">Cancel</a>
+                        <button type="submit" class="save-btn">Save Site</button>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+    </main>
+</div>
+
+</body>
+</html>
