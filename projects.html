@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,168 +9,156 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/projects.css">
 </head>
+
 <body>
 
-<div class="app">
+    <div class="app">
 
-    <!-- Sidebar -->
-    <aside class="sidebar">
-        <div class="logo">
-            <h2>Build<span>Master</span></h2>
-            <p>Construction Management</p>
-        </div>
-
-      
-<div class="menu">
-    <p class="menu-heading">MAIN MENU</p>
-    <a href="index.html" class="menu-item">Dashboard</a>
-
-    <p class="menu-heading">ADMINISTRATION</p>
-    <a href="index.html?page=User Management" class="menu-item">User Management</a>
-    <a href="index.html?page=Role Management" class="menu-item">Role Management</a>
-    <a href="index.html" class="menu-item">Module Management</a>
-
-    <p class="menu-heading">OPERATIONS</p>
-    <a href="vendors.html" class="menu-item">Vendor Management</a>
-    <a href="worker.html" class="menu-item">Worker Management</a>
-    <a href="projects.html" class="menu-item active">Project Management</a>
-    <a href="materials.html" class="menu-item">Material Management</a>
-    <a href="inventory.html" class="menu-item">Inventory Management</a>
-    <a href="payments.html" class="menu-item">Payment Management</a>
-
-    <p class="menu-heading">ANALYSIS</p>
-    <a href="reports.html" class="menu-item">Reports & Analytics</a>
-    <a href="activity-logs.html" class="menu-item">Activity Logs</a>
-</div>
-
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-content">
-
-        <header class="topbar">
-            <div>
-                <h2>Project Management</h2>
-                <p>Manage and monitor construction projects</p>
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>Build<span>Master</span></h2>
+                <p>Construction Management</p>
             </div>
 
-            <div class="profile">
-                <div class="avatar">A</div>
+
+            <div class="menu">
+                <p class="menu-heading">MAIN MENU</p>
+                <a href="index.html" class="menu-item">Dashboard</a>
+
+
+
+
+
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header class="topbar">
                 <div>
-                    <strong>Admin</strong>
-                    <small>Super Administrator</small>
-                </div>
-            </div>
-        </header>
-
-        <section class="content">
-
-            <!-- Statistics -->
-            <div class="stats">
-
-                <div class="stat-card">
-                    <p>Total Projects</p>
-                    <h2>24</h2>
-                    <small>All registered projects</small>
+                    <h2>Project Management</h2>
+                    <p>Manage and monitor construction projects</p>
                 </div>
 
-                <div class="stat-card">
-                    <p>Ongoing Projects</p>
-                    <h2>12</h2>
-                    <small>Currently in progress</small>
-                </div>
-
-                <div class="stat-card">
-                    <p>Completed Projects</p>
-                    <h2>8</h2>
-                    <small>Successfully completed</small>
-                </div>
-
-                <div class="stat-card">
-                    <p>Pending Projects</p>
-                    <h2>4</h2>
-                    <small>Waiting to start</small>
-                </div>
-
-            </div>
-
-            <!-- Project Table -->
-            <div class="table-card">
-
-                <div class="project-header">
+                <div class="profile">
+                    <div class="avatar">A</div>
                     <div>
-                        <h3>All Projects</h3>
-                        <p>Overview of all construction projects</p>
+                        <strong>Admin</strong>
+                        <small>Super Administrator</small>
+                    </div>
+                </div>
+            </header>
+
+            <section class="content">
+
+                <!-- Statistics -->
+                <div class="stats">
+
+                    <div class="stat-card">
+                        <p>Total Projects</p>
+                        <h2>24</h2>
+                        <small>All registered projects</small>
                     </div>
 
-                    <a href="add-project.html" class="add-btn">
-                        + Add New Project
-                    </a>
+                    <div class="stat-card">
+                        <p>Ongoing Projects</p>
+                        <h2>12</h2>
+                        <small>Currently in progress</small>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Completed Projects</p>
+                        <h2>8</h2>
+                        <small>Successfully completed</small>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Pending Projects</p>
+                        <h2>4</h2>
+                        <small>Waiting to start</small>
+                    </div>
+
                 </div>
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Project ID</th>
-                            <th>Project Name</th>
-                            <th>Client</th>
-                            <th>Site</th>
-                            <th>Project Manager</th>
-                            <th>Start Date</th>
-                            <th>Status</th>
-                            <th>Progress</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
+                <!-- Project Table -->
+                <div class="table-card">
 
-                    <tbody>
-                        <tr>
-                            <td>PRJ-001</td>
-                            <td>Residential Building</td>
-                            <td>Rahul Sharma</td>
-                            <td>Indore</td>
-                            <td>Amit Verma</td>
-                            <td>01-11-2026</td>
-                            <td><span class="status ongoing">Ongoing</span></td>
-                            <td>65%</td>
-                            <td><a href="project-details.html">View</a></td>
-                        </tr>
+                    <div class="project-header">
+                        <div>
+                            <h3>All Projects</h3>
+                            <p>Overview of all construction projects</p>
+                        </div>
 
-                        <tr>
-                            <td>PRJ-002</td>
-                            <td>Commercial Complex</td>
-                            <td>Priya Patel</td>
-                            <td>Bhopal</td>
-                            <td>Rohit Jain</td>
-                            <td>10-09-2026</td>
-                            <td><span class="status completed">Completed</span></td>
-                            <td>100%</td>
-                            <td><a href="project-details.html">View</a></td>
-                        </tr>
+                        <a href="add-project.html" class="add-btn">
+                            + Add New Project
+                        </a>
+                    </div>
 
-                        <tr>
-                            <td>PRJ-003</td>
-                            <td>Office Construction</td>
-                            <td>Vikas Singh</td>
-                            <td>Ujjain</td>
-                            <td>Neha Sharma</td>
-                            <td>15-12-2026</td>
-                            <td><span class="status pending">Pending</span></td>
-                            <td>0%</td>
-                            <td><a href="project-details.html">View</a></td>
-                        </tr>
-                    </tbody>
-                </table>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project ID</th>
+                                <th>Project Name</th>
+                                <th>Client</th>
+                                <th>Site</th>
+                                <th>Project Manager</th>
+                                <th>Start Date</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
 
-            </div>
+                        <tbody>
+                            <tr>
+                                <td>PRJ-001</td>
+                                <td>Residential Building</td>
+                                <td>Rahul Sharma</td>
+                                <td>Indore</td>
+                                <td>Amit Verma</td>
+                                <td>01-11-2026</td>
+                                <td><span class="status ongoing">Ongoing</span></td>
+                                <td>65%</td>
+                                <td><a href="project-details.html">View</a></td>
+                            </tr>
 
-        </section>
-    </main>
-</div>
+                            <tr>
+                                <td>PRJ-002</td>
+                                <td>Commercial Complex</td>
+                                <td>Priya Patel</td>
+                                <td>Bhopal</td>
+                                <td>Rohit Jain</td>
+                                <td>10-09-2026</td>
+                                <td><span class="status completed">Completed</span></td>
+                                <td>100%</td>
+                                <td><a href="project-details.html">View</a></td>
+                            </tr>
 
-<script src="js/projects.js"></script>
+                            <tr>
+                                <td>PRJ-003</td>
+                                <td>Office Construction</td>
+                                <td>Vikas Singh</td>
+                                <td>Ujjain</td>
+                                <td>Neha Sharma</td>
+                                <td>15-12-2026</td>
+                                <td><span class="status pending">Pending</span></td>
+                                <td>0%</td>
+                                <td><a href="project-details.html">View</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <script src="js/projects.js"></script>
 
 </body>
+
 </html>
-
-
