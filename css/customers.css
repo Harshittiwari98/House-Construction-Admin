@@ -248,3 +248,156 @@ td {
         grid-row: 2;
     }
 }
+
+
+
+
+/* Add Customer Page */
+
+.customer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.customer-header h1 {
+    font-size: 26px;
+    margin-bottom: 8px;
+    color: #222;
+}
+
+.customer-header p {
+    color: #777;
+    font-size: 14px;
+}
+
+.customer-add-btn {
+    background: #2563eb;
+    color: white;
+    padding: 11px 18px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.customer-form-card {
+    background: #fff;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.customer-form-title {
+    font-size: 19px;
+    margin-bottom: 25px;
+    color: #222;
+}
+
+.customer-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+}
+
+.customer-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.customer-form-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+.customer-form-group input,
+.customer-form-group select,
+.customer-form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dcdcdc;
+    border-radius: 6px;
+    outline: none;
+    font-size: 14px;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.customer-form-group input:focus,
+.customer-form-group select:focus,
+.customer-form-group textarea:focus {
+    border-color: #2563eb;
+}
+
+.customer-form-group textarea {
+    resize: vertical;
+}
+
+.customer-full-width {
+    grid-column: 1 / -1;
+}
+
+.customer-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 30px;
+}
+
+.customer-cancel-btn,
+.customer-save-btn {
+    padding: 11px 22px;
+    border-radius: 6px;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+}
+
+.customer-cancel-btn {
+    background: #e5e7eb;
+    color: #333;
+}
+
+.customer-save-btn {
+    background: #2563eb;
+    color: white;
+}
+
+.customer-save-btn:hover,
+.customer-add-btn:hover {
+    background: #1d4ed8;
+}
+
+.customer-cancel-btn:hover {
+    background: #d1d5db;
+}
+
+/* Responsive Design */
+
+@media (max-width: 768px) {
+    .customer-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .customer-full-width {
+        grid-column: auto;
+    }
+
+    .customer-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .customer-form-actions {
+        flex-direction: column;
+    }
+
+    .customer-cancel-btn,
+    .customer-save-btn {
+        text-align: center;
+    }
+}

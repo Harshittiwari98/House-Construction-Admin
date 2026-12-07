@@ -1,0 +1,167 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Management</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/customers.css">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Construction Admin</h2>
+
+        <nav>
+            <p class="menu-heading">MAIN MENU</p>
+            <a href="index.html" class="menu-item">Dashboard</a>
+           
+           
+            
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Topbar -->
+        <header class="topbar">
+            <h2>Customer Management</h2>
+            <span>Admin</span>
+        </header>
+
+        <section class="content">
+
+            <!-- Page Header -->
+            <div class="customer-header">
+                <div>
+                    <h2>Customer List</h2>
+                    <p>Manage customer information and associated projects.</p>
+                </div>
+
+                <a href="add-customer.html" class="add-btn">
+                    + Add Customer
+                </a>
+            </div>
+
+            <!-- Statistics -->
+            <div class="customer-stats">
+
+                <div class="stat-card">
+                    <h3>Total Customers</h3>
+                    <h2>120</h2>
+                    <p>All registered customers</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Active Customers</h3>
+                    <h2>95</h2>
+                    <p>Currently active customers</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Inactive Customers</h3>
+                    <h2>25</h2>
+                    <p>Currently inactive customers</p>
+                </div>
+
+            </div>
+
+            <!-- Customer Table -->
+            <div class="customer-table-card">
+
+                <div class="table-toolbar">
+                    <div>
+                        <h3>All Customers</h3>
+                        <p>Customer records and project information</p>
+                    </div>
+
+                    <input
+                        type="text"
+                        id="searchCustomer"
+                        placeholder="Search by name, phone, email..."
+                    >
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer ID</th>
+                                <th>Customer Name</th>
+                                <th>Contact</th>
+                                <th>Email</th>
+                                <th>Location</th>
+                                <th>Associated Project</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="customerTableBody">
+
+                            <tr>
+                                <td>CUS-001</td>
+                                <td>Rahul Sharma</td>
+                                <td>9876543210</td>
+                                <td>rahul@gmail.com</td>
+                                <td>Indore</td>
+                                <td>Residential Building</td>
+                                <td>
+                                    <span class="status active">Active</span>
+                                </td>
+                                <td>
+                                    <a href="customer-details.html" class="view-btn">View</a>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>CUS-002</td>
+                                <td>Priya Patel</td>
+                                <td>9876543211</td>
+                                <td>priya@gmail.com</td>
+                                <td>Bhopal</td>
+                                <td>Commercial Complex</td>
+                                <td>
+                                    <span class="status active">Active</span>
+                                </td>
+                                <td>
+                                    <a href="customer-details.html" class="view-btn">View</a>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>CUS-003</td>
+                                <td>Amit Verma</td>
+                                <td>9876543212</td>
+                                <td>amit@gmail.com</td>
+                                <td>Ujjain</td>
+                                <td>Office Construction</td>
+                                <td>
+                                    <span class="status inactive">Inactive</span>
+                                </td>
+                                <td>
+                                    <a href="customer-details.html" class="view-btn">View</a>
+                                </td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+</div>
+
+<script src="js/customers.js"></script>
+
+</body>
+</html>

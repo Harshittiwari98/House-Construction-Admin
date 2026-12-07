@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Worker Management</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/workers.css">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Construction Admin</h2>
+
+      
+<nav>
+    <p class="menu-heading">MAIN MENU</p>
+    <a href="index.html" class="menu-item">Dashboard</a>
+
+
+</nav>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Worker Management</h2>
+            <span>Admin Panel</span>
+        </header>
+
+        <!-- Page Header -->
+        <section class="worker-header">
+            <div>
+                <h1>Worker List</h1>
+                <p>Manage construction workers and their information.</p>
+            </div>
+
+            <a href="add-worker.html" class="worker-add-btn">
+                + Add Worker
+            </a>
+        </section>
+
+        <!-- Statistics -->
+        <section class="worker-stats">
+
+            <div class="worker-stat-card">
+                <h3>Total Workers</h3>
+                <h2>120</h2>
+            </div>
+
+            <div class="worker-stat-card">
+                <h3>Active Workers</h3>
+                <h2>95</h2>
+            </div>
+
+            <div class="worker-stat-card">
+                <h3>Inactive Workers</h3>
+                <h2>25</h2>
+            </div>
+
+        </section>
+
+        <!-- Worker Table -->
+        <section class="worker-table-card">
+
+            <h3>All Workers</h3>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Worker ID</th>
+                            <th>Worker Name</th>
+                            <th>Work Type</th>
+                            <th>Mobile</th>
+                            <th>Assigned Site</th>
+                            <th>Daily Wage</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>WRK-001</td>
+                            <td>Ramesh Kumar</td>
+                            <td>Mason</td>
+                            <td>9876543210</td>
+                            <td>Vijay Nagar Site</td>
+                            <td>₹800</td>
+                            <td><span class="worker-status active">Active</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>WRK-002</td>
+                            <td>Suresh Patel</td>
+                            <td>Electrician</td>
+                            <td>9876501234</td>
+                            <td>MP Nagar Site</td>
+                            <td>₹900</td>
+                            <td><span class="worker-status active">Active</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>WRK-003</td>
+                            <td>Mahesh Verma</td>
+                            <td>Plumber</td>
+                            <td>9876512345</td>
+                            <td>Freeganj Site</td>
+                            <td>₹850</td>
+                            <td><span class="worker-status inactive">Inactive</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>WRK-004</td>
+                            <td>Ajay Singh</td>
+                            <td>Carpenter</td>
+                            <td>9876523456</td>
+                            <td>Vijay Nagar Site</td>
+                            <td>₹750</td>
+                            <td><span class="worker-status active">Active</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>

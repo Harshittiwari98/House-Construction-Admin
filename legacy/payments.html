@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Management</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/payments.css">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+       
+
+        <nav>
+            <p class="menu-heading">MAIN MENU</p>
+             <a href="index.html" class="menu-item">Dashboard</a>
+           
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Payment Management</h2>
+            <span>Admin Panel</span>
+        </header>
+
+        <!-- Page Header -->
+        <section class="payment-header">
+            <div>
+                <h1>Payment List</h1>
+                <p>Manage project, vendor and worker payments.</p>
+            </div>
+
+            <a href="add-payment.html" class="payment-add-btn">
+                + Add Payment
+            </a>
+        </section>
+
+        <!-- Statistics -->
+        <section class="payment-stats">
+
+            <div class="payment-stat-card">
+                <h3>Total Payments</h3>
+                <h2>₹12,50,000</h2>
+            </div>
+
+            <div class="payment-stat-card">
+                <h3>Completed Payments</h3>
+                <h2>₹9,00,000</h2>
+            </div>
+
+            <div class="payment-stat-card">
+                <h3>Pending Payments</h3>
+                <h2>₹3,50,000</h2>
+            </div>
+
+        </section>
+
+        <!-- Payment Table -->
+        <section class="payment-table-card">
+
+            <h3>All Payments</h3>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Payment ID</th>
+                            <th>Payment Date</th>
+                            <th>Paid To</th>
+                            <th>Payment Type</th>
+                            <th>Project / Site</th>
+                            <th>Amount</th>
+                            <th>Payment Mode</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>PAY-001</td>
+                            <td>01-12-2026</td>
+                            <td>Sharma Cement Suppliers</td>
+                            <td>Vendor Payment</td>
+                            <td>Vijay Nagar Site</td>
+                            <td>₹50,000</td>
+                            <td>Bank Transfer</td>
+                            <td><span class="payment-status completed">Completed</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PAY-002</td>
+                            <td>02-12-2026</td>
+                            <td>Ramesh Kumar</td>
+                            <td>Worker Payment</td>
+                            <td>MP Nagar Site</td>
+                            <td>₹12,000</td>
+                            <td>UPI</td>
+                            <td><span class="payment-status completed">Completed</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PAY-003</td>
+                            <td>03-12-2026</td>
+                            <td>Patel Steel Traders</td>
+                            <td>Vendor Payment</td>
+                            <td>Freeganj Site</td>
+                            <td>₹75,000</td>
+                            <td>Cheque</td>
+                            <td><span class="payment-status pending">Pending</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>PAY-004</td>
+                            <td>03-12-2026</td>
+                            <td>Project Expense</td>
+                            <td>Project Expense</td>
+                            <td>Vijay Nagar Site</td>
+                            <td>₹25,000</td>
+                            <td>Cash</td>
+                            <td><span class="payment-status completed">Completed</span></td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>
