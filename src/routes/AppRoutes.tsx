@@ -1,37 +1,63 @@
 
 
+
 import { Routes, Route, Navigate } from "react-router-dom";
 
-import Layout from "../components/Layout";
+import Layout from "../components/layout/Layout";
 
-import Dashboard from "../pages/Dashboard";
-import Users from "../pages/Users";
-import Roles from "../pages/Roles";
-import Permissions from "../pages/Permissions";
-import Projects from "../pages/Projects";
-import Sites from "../pages/Sites";
-import Customers from "../pages/Customers";
-import Vendors from "../pages/Vendors";
-import Workers from "../pages/Workers";
-import Materials from "../pages/Materials";
-import Payments from "../pages/Payments";
-import Reports from "../pages/Reports";
-import ActivityLogs from "../pages/ActivityLogs";
+// Dashboard
+import Dashboard from "../modules/dashboard/Dashboard";
 
-import AddUser from "../pages/AddUser";
-import AddRole from "../pages/AddRole";
-import AddProject from "../pages/AddProject";
-import AddCustomer from "../pages/AddCustomer";
-import AddPermission from "../pages/AddPermission";
-import AddSite from "../pages/AddSite";
-import AddVendor from "../pages/AddVendor";
-import AddWorker from "../pages/AddWorker";
-import AddMaterial from "../pages/AddMaterial";
-import AddPayment from "../pages/AddPayment";
+// User Management
+import Users from "../modules/users/Users";
+import AddUser from "../modules/users/AddUser";
 
-import GenerateReport from "../pages/GenerateReport";
-import ActivityLogDetails from "../pages/ActivityLogDetails";
-import Login from "../pages/Login";
+// Role Management
+import Roles from "../modules/roles/Roles";
+import AddRole from "../modules/roles/AddRole";
+
+// Permission Management
+import Permissions from "../modules/permissions/Permissions";
+import AddPermission from "../modules/permissions/AddPermission";
+
+// Project Management
+import Projects from "../modules/projects/Projects";
+import AddProject from "../modules/projects/AddProject";
+
+// Site Management
+import Sites from "../modules/sites/Sites";
+import AddSite from "../modules/sites/AddSite";
+
+// Customer Management
+import Customers from "../modules/customers/Customers";
+import AddCustomer from "../modules/customers/AddCustomer";
+
+// Vendor Management
+import Vendors from "../modules/vendors/Vendors";
+import AddVendor from "../modules/vendors/AddVendor";
+
+// Worker Management
+import Workers from "../modules/workers/Workers";
+import AddWorker from "../modules/workers/AddWorker";
+
+// Material Management
+import Materials from "../modules/materials/Materials";
+import AddMaterial from "../modules/materials/AddMaterial";
+
+// Payment Management
+import Payments from "../modules/payments/Payments";
+import AddPayment from "../modules/payments/AddPayment";
+
+// Reports & Analytics
+import Reports from "../modules/reports/Reports";
+import GenerateReport from "../modules/reports/GenerateReport";
+
+// Activity Logs
+import ActivityLogs from "../modules/activity-logs/ActivityLogs";
+import ActivityLogDetails from "../modules/activity-logs/ActivityLogDetails";
+
+// Authentication
+import Login from "../auth/Login";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isLoggedIn = sessionStorage.getItem("isLoggedIn") === "true";
@@ -60,6 +86,7 @@ function AppRoutes() {
       >
         <Route index element={<Dashboard />} />
 
+        {/* Module Pages */}
         <Route path="users" element={<Users />} />
         <Route path="roles" element={<Roles />} />
         <Route path="permissions" element={<Permissions />} />
