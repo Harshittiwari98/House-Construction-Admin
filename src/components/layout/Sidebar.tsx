@@ -4,11 +4,14 @@ import { useNavigate } from "react-router-dom";
 
 function Sidebar() {
   const navigate = useNavigate();
+const handleLogout = () => {
+  sessionStorage.removeItem("isLoggedIn");
+  sessionStorage.removeItem("accessToken");
+  sessionStorage.removeItem("refreshToken");
+  sessionStorage.removeItem("user");
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("isLoggedIn");
-    navigate("/login");
-  };
+  navigate("/login", { replace: true });
+};
 
   return (
     <aside className="sidebar">

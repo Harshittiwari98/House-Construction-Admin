@@ -56,13 +56,15 @@ import GenerateReport from "../modules/reports/GenerateReport";
 import ActivityLogs from "../modules/activity-logs/ActivityLogs";
 import ActivityLogDetails from "../modules/activity-logs/ActivityLogDetails";
 
+import EditUser from "../modules/users/EditUser";
+
 // Authentication
 import Login from "../auth/Login";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const isLoggedIn = sessionStorage.getItem("isLoggedIn") === "true";
+  const accessToken = sessionStorage.getItem("accessToken");
 
-  return isLoggedIn ? (
+  return accessToken ? (
     <>{children}</>
   ) : (
     <Navigate to="/login" replace />
@@ -99,6 +101,7 @@ function AppRoutes() {
         <Route path="payments" element={<Payments />} />
         <Route path="reports" element={<Reports />} />
         <Route path="activity-logs" element={<ActivityLogs />} />
+        <Route path="users/edit/:id" element={<EditUser />} />
 
         {/* Add Pages */}
         <Route path="users/add" element={<AddUser />} />
