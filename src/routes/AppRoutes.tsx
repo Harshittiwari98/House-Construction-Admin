@@ -58,8 +58,43 @@ import ActivityLogDetails from "../modules/activity-logs/ActivityLogDetails";
 
 import EditUser from "../modules/users/EditUser";
 
+import EditRole from "../modules/roles/EditRole";
+
+import EditPermission from "../modules/permissions/EditPermission";
+
+import RolePermissions from "../modules/permissions/RolePermissions";
+
+import EditCustomer from "../modules/customers/EditCustomer";
+
+import CustomerDetails from "../modules/customers/CustomerDetails";
+
+import ProjectDetails from "../modules/projects/ProjectDetails";
+
+import EditProject from "../modules/projects/EditProject";
+
+import SiteDetails from "../modules/sites/SiteDetails";
+
+import EditSite from "../modules/sites/EditSite";
+
+import UserDetails from "../modules/users/UserDetails";
 // Authentication
 import Login from "../auth/Login";
+
+import VendorDetails from "../modules/vendors/VendorDetails";
+
+import EditVendor from "../modules/vendors/EditVendor";
+
+import WorkerDetails from "../modules/workers/WorkerDetails";
+
+import EditWorker from "../modules/workers/EditWorker";
+
+import MaterialDetails from "../modules/materials/MaterialDetails";
+
+import EditMaterial from "../modules/materials/EditMaterial";
+
+import PaymentDetails from "../modules/payments/PaymentDetails";
+
+import EditPayment from "../modules/payments/EditPayment";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const accessToken = sessionStorage.getItem("accessToken");
@@ -90,15 +125,40 @@ function AppRoutes() {
 
         {/* Module Pages */}
         <Route path="users" element={<Users />} />
+        <Route path="users/view/:id" element={<UserDetails />} />
+        
         <Route path="roles" element={<Roles />} />
+        <Route path="roles/edit/:id" element={<EditRole />} />
         <Route path="permissions" element={<Permissions />} />
+        <Route path="role-permissions" element={<RolePermissions />} />
+        <Route path="permissions/edit/:id" element={<EditPermission />} />
         <Route path="projects" element={<Projects />} />
+        <Route path="projects/view/:id" element={<ProjectDetails />} />
+        <Route path="projects/edit/:id" element={<EditProject />} />
         <Route path="sites" element={<Sites />} />
+        <Route path="sites/view/:id" element={<SiteDetails />} />
+        <Route path="sites/edit/:id" element={<EditSite />} />
         <Route path="customers" element={<Customers />} />
+        <Route path="customers/edit/:id" element={<EditCustomer />} />
+        <Route path="customers/view/:id" element={<CustomerDetails />} />
+        
         <Route path="vendors" element={<Vendors />} />
+        <Route path="vendors/view/:id" element={<VendorDetails />} />
+        <Route path="vendors/edit/:id" element={<EditVendor />} />
+
         <Route path="workers" element={<Workers />} />
+        <Route path="workers/view/:id" element={<WorkerDetails />} />
+        <Route path="workers/edit/:id" element={<EditWorker />} />
+
+
         <Route path="materials" element={<Materials />} />
+        <Route path="materials/view/:id" element={<MaterialDetails />} />
+        <Route path="materials/edit/:id" element={<EditMaterial />} />
+
         <Route path="payments" element={<Payments />} />
+        <Route path="payments/view/:id" element={<PaymentDetails />} />
+        <Route path="payments/edit/:id" element={<EditPayment />} />
+
         <Route path="reports" element={<Reports />} />
         <Route path="activity-logs" element={<ActivityLogs />} />
         <Route path="users/edit/:id" element={<EditUser />} />

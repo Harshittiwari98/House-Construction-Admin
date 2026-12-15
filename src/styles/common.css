@@ -242,3 +242,105 @@
     padding: 18px;
   }
 }
+
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+
+
+/* =====================================
+   EMPLOYEE DETAILS PAGE
+===================================== */
+
+.employee-details-card {
+  background: #ffffff;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.employee-details-card h3 {
+  margin: 0 0 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #172337;
+  font-size: 19px;
+}
+
+.employee-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.employee-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 15px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  min-width: 0;
+}
+
+.employee-detail-label {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.employee-detail-value {
+  color: #172337;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.employee-detail-full {
+  grid-column: 1 / -1;
+}
+
+.employee-profile-status {
+  display: inline-block;
+  width: fit-content;
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.employee-profile-status.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.employee-profile-status.inactive {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+@media (max-width: 768px) {
+  .employee-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-detail-full {
+    grid-column: auto;
+  }
+}
+
+/* User Table Action Buttons */
+
+.common-table-actions {
+  white-space: nowrap;
+  min-width: 250px;
+}
+
+.common-table-actions .common-btn {
+  margin-right: 6px;
+  flex-shrink: 0;
+}

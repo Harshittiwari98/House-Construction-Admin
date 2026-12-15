@@ -2,12 +2,18 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+interface Role {
+  id: number;
+  name: string;
+  description: string | null;
+}
+
 interface UserFormData {
   name: string;
   username: string;
   email: string;
   phone_number: string;
-  role: string;
+  role_fk: string;
   status: string;
 }
 
@@ -15,12 +21,14 @@ function EditUser() {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [roles, setRoles] = useState<Role[]>([]);
+
   const [formData, setFormData] = useState<UserFormData>({
     name: "",
     username: "",
     email: "",
     phone_number: "",
-    role: "employee",
+    role_fk: "",
     status: "active",
   });
 
@@ -29,7 +37,7 @@ function EditUser() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchUser = async () => {
+    const fetchData = async () => {
       const accessToken = sessionStorage.getItem("accessToken");
 
       if (!accessToken) {
@@ -38,7 +46,25 @@ function EditUser() {
       }
 
       try {
-        const response = await fetch(
+        // Fetch available roles
+        const rolesResponse = await fetch(
+          "http://127.0.0.1:8000/api/roles/",
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        );
+
+        if (!rolesResponse.ok) {
+          throw new Error("Unable to fetch roles.");
+        }
+
+        const rolesData = await rolesResponse.json();
+        setRoles(rolesData);
+
+        // Fetch existing user
+        const userResponse = await fetch(
           `http://127.0.0.1:8000/api/accounts/users/${id}/`,
           {
             headers: {
@@ -47,29 +73,30 @@ function EditUser() {
           }
         );
 
-        if (!response.ok) {
+        if (!userResponse.ok) {
           throw new Error("Unable to fetch user details.");
         }
 
-        const user = await response.json();
+        const user = await userResponse.json();
 
         setFormData({
           name: user.name || "",
           username: user.username || "",
           email: user.email || "",
           phone_number: user.phone_number || "",
-          role: user.role || "employee",
+          role_fk: user.role_fk ? String(user.role_fk) : "",
           status: user.is_active ? "active" : "inactive",
         });
+
       } catch (err) {
         console.error(err);
-        setError("Unable to load user details.");
+        setError("Unable to load user details or roles.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchUser();
+    fetchData();
   }, [id, navigate]);
 
   const handleChange = (
@@ -93,6 +120,11 @@ function EditUser() {
       return;
     }
 
+    if (!formData.role_fk) {
+      setError("Please select a role.");
+      return;
+    }
+
     setSaving(true);
     setError("");
 
@@ -110,7 +142,7 @@ function EditUser() {
             username: formData.username,
             email: formData.email,
             phone_number: formData.phone_number || null,
-            role: formData.role,
+            role_fk: Number(formData.role_fk),
             is_active: formData.status === "active",
           }),
         }
@@ -125,6 +157,7 @@ function EditUser() {
 
       alert("User updated successfully!");
       navigate("/users");
+
     } catch (err) {
       console.error(err);
       setError("Unable to connect to the backend server.");
@@ -197,10 +230,19 @@ function EditUser() {
 
           <div className="common-form-group">
             <label>Role</label>
-            <select name="role" value={formData.role} onChange={handleChange}>
-              <option value="admin">Admin</option>
-              <option value="manager">Manager</option>
-              <option value="employee">Employee</option>
+            <select
+              name="role_fk"
+              value={formData.role_fk}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Select role</option>
+
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
             </select>
           </div>
 

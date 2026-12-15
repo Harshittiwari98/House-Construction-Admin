@@ -4,14 +4,14 @@ import { useNavigate } from "react-router-dom";
 
 function Sidebar() {
   const navigate = useNavigate();
-const handleLogout = () => {
-  sessionStorage.removeItem("isLoggedIn");
-  sessionStorage.removeItem("accessToken");
-  sessionStorage.removeItem("refreshToken");
-  sessionStorage.removeItem("user");
+  const handleLogout = () => {
+    sessionStorage.removeItem("isLoggedIn");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("user");
 
-  navigate("/login", { replace: true });
-};
+    navigate("/login", { replace: true });
+  };
 
   return (
     <aside className="sidebar">
@@ -55,6 +55,12 @@ const handleLogout = () => {
           `menu-item ${isActive ? "active" : ""}`
         }>
           <span>🔑</span> Permission Management
+        </NavLink>
+
+        <NavLink to="/role-permissions" className={({ isActive }) =>
+          `menu-item ${isActive ? "active" : ""}`
+        }>
+          <span>🔗</span> Role-Permission Assignment
         </NavLink>
 
         {/* Operations */}

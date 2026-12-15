@@ -1,11 +1,19 @@
 
-
-
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+interface Role {
+  id: number;
+  name: string;
+  description: string | null;
+}
 
 function AddUser() {
   const navigate = useNavigate();
+
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [rolesLoading, setRolesLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -13,16 +21,59 @@ function AddUser() {
     email: "",
     phone_number: "",
     password: "",
-    role: "",
-    assigned_site: "",
+    role_fk: "",
+    permanent_address: "",
+    city: "",
+    state: "",
+    pin_code: "",
     status: "active",
   });
 
-  const [loading, setLoading] = useState(false);
+  // Fetch roles from Django API
+  useEffect(() => {
+    const fetchRoles = async () => {
+      const accessToken = sessionStorage.getItem("accessToken");
+
+      if (!accessToken) {
+        alert("Session expired. Please login again.");
+        navigate("/login");
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          "http://127.0.0.1:8000/api/roles/",
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          alert(JSON.stringify(data, null, 2));
+          return;
+        }
+
+        setRoles(data);
+      } catch (error) {
+        console.error("Error fetching roles:", error);
+        alert("Unable to load roles.");
+      } finally {
+        setRolesLoading(false);
+      }
+    };
+
+    fetchRoles();
+  }, [navigate]);
 
   // Handle input changes
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
   ) => {
     const { name, value } = e.target;
 
@@ -44,6 +95,11 @@ function AddUser() {
       return;
     }
 
+    if (!formData.role_fk) {
+      alert("Please select a role.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -61,7 +117,11 @@ function AddUser() {
             email: formData.email,
             phone_number: formData.phone_number,
             password: formData.password,
-            role: formData.role,
+            role_fk: Number(formData.role_fk),
+            permanent_address: formData.permanent_address,
+            city: formData.city,
+            state: formData.state,
+            pin_code: formData.pin_code,
             is_active: formData.status === "active",
           }),
         }
@@ -90,14 +150,18 @@ function AddUser() {
       <div className="common-header">
         <div>
           <h2>Add User</h2>
-          <p>Create a new system user</p>
+          <p>Create a new employee account</p>
         </div>
       </div>
 
       <div className="common-card">
-        <h3>User Information</h3>
+        <h3>Employee Information</h3>
 
-        <form className="common-form" onSubmit={handleSubmit}>
+        <form
+          className="common-form"
+          onSubmit={handleSubmit}
+          autoComplete="off"
+        >
           <div className="common-form-group">
             <label>Full Name</label>
             <input
@@ -118,6 +182,7 @@ function AddUser() {
               value={formData.username}
               onChange={handleChange}
               placeholder="Enter username"
+              autoComplete="off"
               required
             />
           </div>
@@ -153,6 +218,7 @@ function AddUser() {
               value={formData.password}
               onChange={handleChange}
               placeholder="Enter password"
+              autoComplete="new-password"
               required
             />
           </div>
@@ -160,32 +226,71 @@ function AddUser() {
           <div className="common-form-group">
             <label>Role</label>
             <select
-              name="role"
-              value={formData.role}
+              name="role_fk"
+              value={formData.role_fk}
               onChange={handleChange}
               required
+              disabled={rolesLoading}
             >
-              <option value="" disabled>Select role</option>
-              <option value="admin">Admin</option>
-              <option value="manager">Manager</option>
-              <option value="employee">Employee</option>
+              <option value="">
+                {rolesLoading ? "Loading roles..." : "Select role"}
+              </option>
+
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
             </select>
           </div>
 
-          <div className="common-form-group">
-            <label>Assigned Site</label>
-            <select
-              name="assigned_site"
-              value={formData.assigned_site}
+          <h3>Permanent Address</h3>
+
+          <div className="common-form-group full-width">
+            <label>Address</label>
+            <textarea
+              name="permanent_address"
+              value={formData.permanent_address}
               onChange={handleChange}
-            >
-              <option value="">Select site</option>
-              <option value="site1">Indore Construction Site</option>
-              <option value="site2">Bhopal Project Site</option>
-            </select>
+              placeholder="Enter permanent address"
+              rows={3}
+            />
           </div>
 
-          <div className="common-form-group">
+          <div className="common-form-group full-width">
+            <label>City</label>
+            <input
+              type="text"
+              name="city"
+              value={formData.city}
+              onChange={handleChange}
+              placeholder="Enter city"
+            />
+          </div>
+          <div className="common-form-group full-width">
+            <label>State</label>
+            <input
+              type="text"
+              name="state"
+              value={formData.state}
+              onChange={handleChange}
+              placeholder="Enter state"
+            />
+          </div>
+
+          <div className="common-form-group full-width">
+            <label>PIN Code</label>
+            <input
+              type="text"
+              name="pin_code"
+              value={formData.pin_code}
+              onChange={handleChange}
+              placeholder="Enter PIN code"
+              maxLength={10}
+            />
+          </div>
+
+          <div className="common-form-group full-width">
             <label>Status</label>
             <select
               name="status"
@@ -198,14 +303,17 @@ function AddUser() {
           </div>
 
           <div className="common-form-actions">
-            <Link to="/users" className="common-btn common-btn-secondary">
+            <Link
+              to="/users"
+              className="common-btn common-btn-secondary"
+            >
               Cancel
             </Link>
 
             <button
               type="submit"
               className="common-btn common-btn-primary"
-              disabled={loading}
+              disabled={loading || rolesLoading}
             >
               {loading ? "Creating..." : "Create User"}
             </button>

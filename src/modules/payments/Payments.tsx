@@ -1,40 +1,110 @@
 
-
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+interface Payment {
+    id: number;
+    transaction_id: string;
+    project: number;
+    project_name: string;
+    customer: number;
+    customer_name: string;
+    amount: string;
+    payment_date: string;
+    payment_method: string;
+    status: string;
+    reference_number: string;
+    description: string;
+}
+
 function Payments() {
-    const payments = [
-        {
-            id: 1,
-            transactionId: "PAY001",
-            project: "Residential Building",
-            customer: "Rahul Sharma",
-            amount: "₹2,50,000",
-            date: "01-12-2026",
-            method: "Bank Transfer",
-            status: "Completed",
-        },
-        {
-            id: 2,
-            transactionId: "PAY002",
-            project: "Commercial Complex",
-            customer: "Amit Patel",
-            amount: "₹1,50,000",
-            date: "03-12-2026",
-            method: "UPI",
-            status: "Pending",
-        },
-        {
-            id: 3,
-            transactionId: "PAY003",
-            project: "Office Construction",
-            customer: "Priya Verma",
-            amount: "₹75,000",
-            date: "05-12-2026",
-            method: "Cash",
-            status: "Completed",
-        },
-    ];
+    const [payments, setPayments] = useState<Payment[]>([]);
+    const [search, setSearch] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    const token = sessionStorage.getItem("accessToken");
+
+    const currentUser = JSON.parse(
+        sessionStorage.getItem("user") || "{}"
+    );
+
+    const isAdmin =
+        currentUser.is_superuser ||
+        currentUser.role?.trim().toLowerCase() === "admin";
+
+    const fetchPayments = async () => {
+        try {
+            const response = await fetch(
+                "http://127.0.0.1:8000/api/payments/",
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to fetch payments.");
+            }
+
+            const data = await response.json();
+            setPayments(data);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Something went wrong."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchPayments();
+    }, []);
+
+    const handleDelete = async (id: number) => {
+        if (!window.confirm("Are you sure you want to delete this payment?")) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `http://127.0.0.1:8000/api/payments/${id}/`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to delete payment.");
+            }
+
+            setPayments((prev) =>
+                prev.filter((payment) => payment.id !== id)
+            );
+        } catch (err) {
+            alert(
+                err instanceof Error ? err.message : "Something went wrong."
+            );
+        }
+    };
+
+    const filteredPayments = payments.filter((payment) =>
+        [
+            payment.transaction_id,
+            payment.project_name,
+            payment.customer_name,
+            payment.payment_method,
+            payment.status,
+        ]
+            .join(" ")
+            .toLowerCase()
+            .includes(search.toLowerCase())
+    );
 
     return (
         <div className="common-page">
@@ -70,7 +140,8 @@ function Payments() {
                     <input
                         type="text"
                         placeholder="Search payments..."
-                        disabled
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
                     />
                 </div>
 
@@ -91,43 +162,74 @@ function Payments() {
                         </thead>
 
                         <tbody>
-                            {payments.map((payment) => (
-                                <tr key={payment.id}>
-                                    <td>{payment.id}</td>
-                                    <td>{payment.transactionId}</td>
-                                    <td>{payment.project}</td>
-                                    <td>{payment.customer}</td>
-                                    <td>{payment.amount}</td>
-                                    <td>{payment.date}</td>
-                                    <td>{payment.method}</td>
-                                    <td>
-                                        <span
-                                            className={`common-status ${
-                                                payment.status === "Completed"
-                                                    ? "common-status-success"
-                                                    : "common-status-pending"
-                                            }`}
-                                        >
-                                            {payment.status}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <button
-                                            className="common-btn"
-                                            disabled
-                                        >
-                                            View
-                                        </button>
-
-                                        <button
-                                            className="common-btn"
-                                            disabled
-                                        >
-                                            Edit
-                                        </button>
-                                    </td>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan={9}>Loading payments...</td>
                                 </tr>
-                            ))}
+                            ) : error ? (
+                                <tr>
+                                    <td colSpan={9}>{error}</td>
+                                </tr>
+                            ) : filteredPayments.length === 0 ? (
+                                <tr>
+                                    <td colSpan={9}>No payments found.</td>
+                                </tr>
+                            ) : (
+                                filteredPayments.map((payment) => (
+                                    <tr key={payment.id}>
+                                        <td>{payment.id}</td>
+                                        <td>{payment.transaction_id}</td>
+                                        <td>{payment.project_name}</td>
+                                        <td>{payment.customer_name}</td>
+                                        <td>
+                                            ₹{Number(payment.amount).toLocaleString("en-IN")}
+                                        </td>
+                                        <td>
+                                            {new Date(
+                                                payment.payment_date + "T00:00:00"
+                                            ).toLocaleDateString("en-IN")}
+                                        </td>
+                                        <td>{payment.payment_method}</td>
+                                        <td>
+                                            <span
+                                                className={`common-status ${
+                                                    payment.status === "paid"
+                                                        ? "common-status-success"
+                                                        : "common-status-pending"
+                                                }`}
+                                            >
+                                                {payment.status}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <Link
+                                                to={`/payments/view/${payment.id}`}
+                                                className="common-btn"
+                                            >
+                                                View
+                                            </Link>
+
+                                            <Link
+                                                to={`/payments/edit/${payment.id}`}
+                                                className="common-btn"
+                                            >
+                                                Edit
+                                            </Link>
+
+                                            {isAdmin && (
+                                                <button
+                                                    className="common-btn"
+                                                    onClick={() =>
+                                                        handleDelete(payment.id)
+                                                    }
+                                                >
+                                                    Delete
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>

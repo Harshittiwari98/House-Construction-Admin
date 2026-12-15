@@ -420,3 +420,274 @@ body {
     font-size: 14px;
     margin-bottom: 15px;
 }
+
+
+
+/* Common Module Pages */
+
+.common-page {
+    padding: 25px;
+}
+
+.common-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.common-header h2 {
+    font-size: 22px;
+    color: #172337;
+}
+
+.common-header p {
+    color: #8993a2;
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+.common-card {
+    background: white;
+    padding: 25px;
+    border-radius: 9px;
+    box-shadow: 0 3px 12px #00000008;
+}
+
+.common-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+    margin-bottom: 25px;
+}
+
+.common-form-grid label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #334155;
+}
+
+.common-form-grid input,
+.common-form-grid textarea,
+.common-form-grid select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce1e8;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+    background: white;
+}
+
+.common-form-grid input:focus,
+.common-form-grid textarea:focus,
+.common-form-grid select:focus {
+    border-color: #f5a623;
+}
+
+.common-form-full {
+    grid-column: 1 / -1;
+}
+
+.common-btn {
+    display: inline-block;
+    padding: 11px 17px;
+    border: none;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.common-btn-primary {
+    background: #f5a623;
+    color: #172337;
+}
+
+.common-btn-primary:hover {
+    background: #e99a15;
+}
+
+.common-btn-secondary {
+    background: #e9edf3;
+    color: #172337;
+}
+
+.common-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .common-page {
+        padding: 15px;
+    }
+
+    .common-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .common-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+
+
+
+/* Customer Details Page */
+
+.common-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.common-section-header h3 {
+    font-size: 18px;
+    color: #172337;
+}
+
+.common-details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+    margin-bottom: 30px;
+}
+
+.common-details-grid label {
+    display: block;
+    color: #8993a2;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.common-details-grid p {
+    color: #252b36;
+    font-size: 14px;
+    padding: 12px;
+    background: #f8f9fb;
+    border: 1px solid #edf0f4;
+    border-radius: 6px;
+    min-height: 40px;
+}
+
+.common-details-full {
+    grid-column: 1 / -1;
+}
+
+.common-status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: capitalize;
+}
+
+.common-status-active {
+    background: #d9f7e6;
+    color: #18834c;
+}
+
+.common-status-inactive {
+    background: #ffe1e1;
+    color: #c33b3b;
+}
+
+@media (max-width: 600px) {
+    .common-details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .common-details-full {
+        grid-column: auto;
+    }
+
+    .common-section-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+
+.common-btn-danger {
+    background: #dc3545;
+    color: white;
+    margin-left: 8px;
+}
+
+.common-btn-danger:hover {
+    background: #b02a37;
+}
+
+
+
+/* Customer Table Action Buttons */
+
+.common-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.common-actions .common-btn {
+    margin: 0;
+    flex-shrink: 0;
+    padding: 10px 14px;
+}
+
+.common-actions .common-btn-danger {
+    margin-left: 0;
+}
+
+
+
+
+/* Dynamic Dashboard */
+
+.dashboard-section {
+    margin-top: 25px;
+}
+
+.dashboard-section h3 {
+    margin-bottom: 18px;
+    font-size: 18px;
+    color: #172337;
+}
+
+.dashboard-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.dashboard-message {
+    background: white;
+    padding: 20px;
+    border-radius: 9px;
+    margin-bottom: 20px;
+}
+
+.dashboard-error {
+    background: #ffe1e1;
+    color: #c33b3b;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 700px) {
+    .dashboard-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+

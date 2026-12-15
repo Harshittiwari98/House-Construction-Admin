@@ -1,37 +1,109 @@
 
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+interface Role {
+  id: number;
+  name: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
 
 function Roles() {
-  const roles = [
-    {
-      id: 1,
-      name: "Super Admin",
-      description: "Complete system access",
-      users: 2,
-      status: "Active",
-    },
-    {
-      id: 2,
-      name: "Project Manager",
-      description: "Manage projects and sites",
-      users: 5,
-      status: "Active",
-    },
-    {
-      id: 3,
-      name: "Employee",
-      description: "Basic system access",
-      users: 15,
-      status: "Active",
-    },
-    {
-      id: 4,
-      name: "Accountant",
-      description: "Manage payments and reports",
-      users: 3,
-      status: "Inactive",
-    },
-  ];
+  const navigate = useNavigate();
+
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchRoles = async () => {
+      const accessToken = sessionStorage.getItem("accessToken");
+
+      if (!accessToken) {
+        setError("Session expired. Please login again.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          "http://127.0.0.1:8000/api/roles/",
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error("Unable to fetch roles.");
+        }
+
+        setRoles(data);
+      } catch (err) {
+        console.error(err);
+        setError("Unable to load roles from the server.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRoles();
+  }, []);
+
+  const handleDelete = async (role: Role) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete the "${role.name}" role?`
+    );
+
+    if (!confirmed) return;
+
+    const accessToken = sessionStorage.getItem("accessToken");
+
+    if (!accessToken) {
+      navigate("/login");
+      return;
+    }
+
+    setDeletingId(role.id);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/roles/${role.id}/`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(
+          data.detail || "Unable to delete this role."
+        );
+        return;
+      }
+
+      setRoles((previousRoles) =>
+        previousRoles.filter((item) => item.id !== role.id)
+      );
+
+      alert("Role deleted successfully!");
+    } catch (err) {
+      console.error(err);
+      setError("Unable to connect to the backend server.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   return (
     <div className="common-page">
@@ -51,58 +123,59 @@ function Roles() {
           <h3>All Roles</h3>
         </div>
 
-        <div className="common-table-wrapper">
-          <table className="common-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Role Name</th>
-                <th>Description</th>
-                <th>Total Users</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+        {error && <p>{error}</p>}
 
-            <tbody>
-              {roles.map((role) => (
-                <tr key={role.id}>
-                  <td>{role.id}</td>
-                  <td>{role.name}</td>
-                  <td>{role.description}</td>
-                  <td>{role.users}</td>
-                  <td>
-                    <span
-                      className={`common-status ${
-                        role.status === "Active"
-                          ? "common-status-active"
-                          : "common-status-inactive"
-                      }`}
-                    >
-                      {role.status}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="common-btn common-btn-secondary"
-                      disabled
-                    >
-                      Edit
-                    </button>{" "}
-                    <button
-                      type="button"
-                      className="common-btn common-btn-primary"
-                      disabled
-                    >
-                      Delete
-                    </button>
-                  </td>
+        {loading ? (
+          <p>Loading roles...</p>
+        ) : (
+          <div className="common-table-wrapper">
+            <table className="common-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Role Name</th>
+                  <th>Description</th>
+                  <th>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+
+              <tbody>
+                {roles.length > 0 ? (
+                  roles.map((role) => (
+                    <tr key={role.id}>
+                      <td>{role.id}</td>
+                      <td>{role.name}</td>
+                      <td>{role.description || "-"}</td>
+                      <td>
+                        <Link
+                          to={`/roles/edit/${role.id}`}
+                          className="common-btn common-btn-secondary"
+                        >
+                          Edit
+                        </Link>{" "}
+
+                        <button
+                          type="button"
+                          className="common-btn common-btn-primary"
+                          onClick={() => handleDelete(role)}
+                          disabled={deletingId === role.id}
+                        >
+                          {deletingId === role.id
+                            ? "Deleting..."
+                            : "Delete"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4}>No roles found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

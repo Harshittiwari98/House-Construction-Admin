@@ -3,9 +3,10 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, generics
-from rest_framework.permissions import BasePermission
+from .permissions import HasUserManagementPermission
 from rest_framework_simplejwt.tokens import RefreshToken
 from drf_spectacular.utils import extend_schema
+from rest_framework.permissions import BasePermission
 
 from .models import User
 from .serializers import LoginSerializer, UserSerializer
@@ -71,7 +72,7 @@ class UserListCreateAPIView(generics.ListCreateAPIView):
 
     queryset = User.objects.all().order_by('-id')
     serializer_class = UserSerializer
-    permission_classes = [IsApplicationAdmin]
+    permission_classes = [HasUserManagementPermission]
 
 
 # Retrieve, Update and Delete User API
@@ -79,4 +80,4 @@ class UserDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
 
     queryset = User.objects.all()
     serializer_class = UserSerializer
-    permission_classes = [IsApplicationAdmin]
+    permission_classes = [HasUserManagementPermission]

@@ -26,12 +26,39 @@ class User(AbstractUser):
         blank=True,
         null=True
     )
+    
+    
+    permanent_address = models.TextField(blank=True)
+
+    city = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    state = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    pin_code = models.CharField(
+        max_length=10,
+        blank=True
+    )
+
 
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
         default=Role.EMPLOYEE
     )
+    
+    role_fk = models.ForeignKey(
+    'roles.Role',
+    on_delete=models.PROTECT,
+    related_name='users',
+    null=True,
+    blank=True
+)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

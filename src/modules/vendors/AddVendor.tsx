@@ -1,107 +1,235 @@
 
-
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 function AddVendor() {
-    return (
-        <div className="common-page">
-            <div className="common-header">
-                <div>
-                    <h1>Add Vendor</h1>
-                    <p>Register a new construction vendor</p>
-                </div>
+  const navigate = useNavigate();
 
-                <div className="admin-profile">Admin</div>
-            </div>
+  const [formData, setFormData] = useState({
+    vendor_name: "",
+    contact_person: "",
+    email: "",
+    mobile_number: "",
+    alternate_mobile: "",
+    category: "",
+    address: "",
+    city: "",
+    state: "",
+    pin_code: "",
+    status: "active",
+  });
 
-            <div className="common-section-header">
-                <div>
-                    <h2>Add New Vendor</h2>
-                    <p>Enter vendor information below</p>
-                </div>
-            </div>
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-            <div className="common-card">
-                <div className="common-section-header">
-                    <h3>Vendor Information</h3>
-                </div>
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
 
-                <form className="common-form">
-                    <div className="common-form-group">
-                        <label>Vendor Name</label>
-                        <input type="text" placeholder="Enter vendor name" />
-                    </div>
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
 
-                    <div className="common-form-group">
-                        <label>Contact Person</label>
-                        <input type="text" placeholder="Enter contact person name" />
-                    </div>
+    try {
+      const token = sessionStorage.getItem("accessToken");
 
-                    <div className="common-form-group">
-                        <label>Mobile Number</label>
-                        <input type="tel" placeholder="Enter mobile number" />
-                    </div>
+      const response = await fetch(
+        "http://127.0.0.1:8000/api/vendors/",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(formData),
+        }
+      );
 
-                    <div className="common-form-group">
-                        <label>Email Address</label>
-                        <input type="email" placeholder="Enter email address" />
-                    </div>
+      const data = await response.json();
 
-                    <div className="common-form-group">
-                        <label>Vendor Category</label>
-                        <select defaultValue="">
-                            <option value="" disabled>Select category</option>
-                            <option value="material">Building Materials</option>
-                            <option value="electrical">Electrical</option>
-                            <option value="plumbing">Plumbing</option>
-                            <option value="equipment">Equipment Rental</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
+      if (!response.ok) {
+        throw new Error(JSON.stringify(data));
+      }
 
-                    <div className="common-form-group">
-                        <label>Address</label>
-                        <textarea
-                            placeholder="Enter vendor address"
-                            rows={3}
-                        />
-                    </div>
+      alert("Vendor created successfully!");
+      navigate("/vendors");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to create vendor."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
-                    <div className="common-form-group">
-                        <label>GST Number</label>
-                        <input
-                            type="text"
-                            placeholder="Enter GST number (optional)"
-                        />
-                    </div>
-
-                    <div className="common-form-group">
-                        <label>Status</label>
-                        <select defaultValue="active">
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
-                        </select>
-                    </div>
-
-                    <div className="common-form-actions common-full-width">
-                        <Link
-                            to="/vendors"
-                            className="common-btn common-btn-secondary"
-                        >
-                            Cancel
-                        </Link>
-
-                        <button
-                            type="button"
-                            className="common-btn common-btn-primary"
-                        >
-                            Create Vendor
-                        </button>
-                    </div>
-                </form>
-            </div>
+  return (
+    <div className="common-page">
+      <div className="common-header">
+        <div>
+          <h2>Add Vendor</h2>
+          <p>Register a new construction vendor or supplier</p>
         </div>
-    );
+      </div>
+
+      <div className="common-card">
+        <h3>Vendor Information</h3>
+
+        <form className="common-form" onSubmit={handleSubmit}>
+          <div className="common-form-group">
+            <label>Vendor Name</label>
+            <input
+              type="text"
+              name="vendor_name"
+              placeholder="Enter vendor or company name"
+              value={formData.vendor_name}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>Contact Person</label>
+            <input
+              type="text"
+              name="contact_person"
+              placeholder="Enter contact person name"
+              value={formData.contact_person}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>Email Address</label>
+            <input
+              type="email"
+              name="email"
+              placeholder="Enter email address"
+              value={formData.email}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>Mobile Number</label>
+            <input
+              type="tel"
+              name="mobile_number"
+              placeholder="Enter mobile number"
+              value={formData.mobile_number}
+            onChange={handleChange}
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>Alternate Mobile Number</label>
+            <input
+              type="tel"
+              name="alternate_mobile"
+              placeholder="Enter alternate mobile number"
+              value={formData.alternate_mobile}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>Vendor Category</label>
+            <input
+              type="text"
+              name="category"
+              placeholder="e.g. Cement Supplier, Steel Supplier"
+              value={formData.category}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>Address</label>
+            <textarea
+              name="address"
+              placeholder="Enter complete address"
+              rows={3}
+              value={formData.address}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>City</label>
+            <input
+              type="text"
+              name="city"
+              placeholder="Enter city"
+              value={formData.city}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>State</label>
+            <input
+              type="text"
+              name="state"
+              placeholder="Enter state"
+              value={formData.state}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>PIN Code</label>
+            <input
+              type="text"
+              name="pin_code"
+              placeholder="Enter PIN code"
+              value={formData.pin_code}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="common-form-group">
+            <label>Status</label>
+            <select
+              name="status"
+              value={formData.status}
+              onChange={handleChange}
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          {error && <p style={{ color: "red" }}>{error}</p>}
+
+          <div className="common-form-actions">
+            <Link
+              to="/vendors"
+              className="common-btn common-btn-secondary"
+            >
+              Cancel
+            </Link>
+
+            <button
+              type="submit"
+              className="common-btn common-btn-primary"
+              disabled={loading}
+            >
+              {loading ? "Creating..." : "Create Vendor"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
 
 export default AddVendor;

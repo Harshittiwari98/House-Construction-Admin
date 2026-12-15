@@ -49,13 +49,26 @@ INSTALLED_APPS = [
     'corsheaders',
     'drf_spectacular',
 
-    # Project apps
-    'apps.accounts.apps.AccountsConfig',
+    
+   # Project apps
+'apps.accounts.apps.AccountsConfig',
+'apps.roles',
+'apps.permissions.apps.PermissionsConfig',
+'apps.projects.apps.ProjectsConfig',
+'apps.customers.apps.CustomersConfig',
+'apps.sites.apps.SitesConfig',
+'apps.vendors.apps.VendorsConfig',
+'apps.workers.apps.WorkersConfig',
+'apps.materials.apps.MaterialsConfig',
+"apps.payments",
+'apps.reports.apps.ReportsConfig',
+'apps.activity_logs',
+
 ]
+
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
-    'django.middleware.security.SecurityMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -63,7 +76,11 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+
+    # Centralized Activity Logging
+    'apps.activity_logs.middleware.ActivityLogMiddleware',
 ]
+
 
 ROOT_URLCONF = 'config.urls'
 
@@ -137,6 +154,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email
