@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Vendor {
   id: number;
@@ -40,12 +40,32 @@ function EditMaterial() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState<"success" | "error">("error");
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: "success" | "error"
+  ) => {
+    setModalTitle(title);
+    setModalMessage(message);
+    setModalType(type);
+    setModalOpen(true);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const token = sessionStorage.getItem("accessToken");
+
+        if (!token) {
+          navigate("/login", { replace: true });
+          return;
+        }
 
         const [materialResponse, vendorResponse] = await Promise.all([
           fetch(`http://127.0.0.1:8000/api/materials/${id}/`, {
@@ -56,6 +76,12 @@ function EditMaterial() {
           }),
         ]);
 
+        if (materialResponse.status === 401 || vendorResponse.status === 401) {
+          sessionStorage.clear();
+          navigate("/login", { replace: true });
+          return;
+        }
+
         if (!materialResponse.ok) {
           throw new Error("Failed to load material details.");
         }
@@ -65,10 +91,14 @@ function EditMaterial() {
         }
 
         const material = await materialResponse.json();
-        const vendorData: Vendor[] = await vendorResponse.json();
+        const vendorData = await vendorResponse.json();
+
+        const vendorList: Vendor[] = Array.isArray(vendorData)
+          ? vendorData
+          : vendorData.results || [];
 
         setVendors(
-          vendorData.filter(
+          vendorList.filter(
             (vendor) =>
               vendor.status === "active" ||
               vendor.id === material.vendor
@@ -78,17 +108,19 @@ function EditMaterial() {
         setFormData({
           material_name: material.material_name || "",
           category: material.category || "",
-          quantity: String(material.quantity || ""),
+          quantity: String(material.quantity ?? ""),
           unit: material.unit || "",
-          unit_price: String(material.unit_price || ""),
+          unit_price: String(material.unit_price ?? ""),
           vendor: String(material.vendor || ""),
           purchase_date: material.purchase_date || "",
           description: material.description || "",
           status: material.status || "available",
         });
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        showModal(
+          "Error",
+          err instanceof Error ? err.message : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -96,7 +128,7 @@ function EditMaterial() {
     };
 
     fetchData();
-  }, [id]);
+  }, [id, navigate]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -113,18 +145,25 @@ function EditMaterial() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (Number(formData.quantity) <= 0 || Number(formData.unit_price) <= 0) {
+      showModal(
+        "Validation Error",
+        "Quantity and unit price must be greater than zero.",
+        "error"
+      );
+      return;
+    }
+
     setSaving(true);
-    setError("");
 
     try {
-      if (
-        Number(formData.quantity) <= 0 ||
-        Number(formData.unit_price) <= 0
-      ) {
-        throw new Error("Quantity and unit price must be greater than zero.");
-      }
-
       const token = sessionStorage.getItem("accessToken");
+
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
 
       const response = await fetch(
         `http://127.0.0.1:8000/api/materials/${id}/`,
@@ -143,31 +182,58 @@ function EditMaterial() {
         }
       );
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(JSON.stringify(errorData));
+      if (response.status === 401) {
+        sessionStorage.clear();
+        navigate("/login", { replace: true });
+        return;
       }
 
-      alert("Material updated successfully!");
-      navigate("/materials");
+      if (!response.ok) {
+        const errorData = await response.json();
+
+        const errorMessage =
+          typeof errorData === "object" && errorData !== null
+            ? Object.entries(errorData)
+                .map(([field, errors]) => {
+                  const message = Array.isArray(errors)
+                    ? errors.join(", ")
+                    : String(errors);
+
+                  return `${field}: ${message}`;
+                })
+                .join("\n")
+            : "Failed to update material.";
+
+        throw new Error(errorMessage);
+      }
+
+      showModal(
+        "Success",
+        "Material updated successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to update material."
+      showModal(
+        "Error",
+        err instanceof Error ? err.message : "Failed to update material.",
+        "error"
       );
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <p>Loading material details...</p>;
-
-  if (error && !formData.material_name) {
+  if (loading) {
     return (
       <div className="common-page">
-        <p>{error}</p>
-        <Link to="/materials" className="common-btn common-btn-secondary">
-          Back to Materials
-        </Link>
+        <p>Loading material details...</p>
+        <Modal
+          isOpen={modalOpen}
+          title={modalTitle}
+          message={modalMessage}
+          type={modalType}
+          onClose={() => setModalOpen(false)}
+        />
       </div>
     );
   }
@@ -186,8 +252,6 @@ function EditMaterial() {
       </div>
 
       <div className="common-card">
-        {error && <p>{error}</p>}
-
         <form onSubmit={handleSubmit}>
           <div className="common-form-grid">
             <div>
@@ -322,6 +386,20 @@ function EditMaterial() {
           </button>
         </form>
       </div>
+
+      <Modal
+        isOpen={modalOpen}
+        title={modalTitle}
+        message={modalMessage}
+        type={modalType}
+        onClose={() => {
+          setModalOpen(false);
+
+          if (modalType === "success") {
+            navigate("/materials");
+          }
+        }}
+      />
     </div>
   );
 }

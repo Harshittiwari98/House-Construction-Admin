@@ -1,11 +1,23 @@
 
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import Modal from "../../components/common/Modal";
 
 interface Role {
   id: number;
   name: string;
   description: string | null;
+}
+
+type ModalType = "success" | "error" | "confirm";
+
+interface ModalState {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  type: ModalType;
+  onConfirm?: () => void;
+  onCloseAction?: () => void;
 }
 
 function AddUser() {
@@ -14,6 +26,41 @@ function AddUser() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
   const [loading, setLoading] = useState(false);
+
+  const [modal, setModal] = useState<ModalState>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success",
+  });
+
+  const showModal = (
+    type: ModalType,
+    title: string,
+    message: string,
+    onCloseAction?: () => void
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+      onCloseAction,
+    });
+  };
+
+  const closeModal = () => {
+    const action = modal.onCloseAction;
+
+    setModal((prev) => ({
+      ...prev,
+      isOpen: false,
+    }));
+
+    if (action) {
+      action();
+    }
+  };
 
   const [formData, setFormData] = useState({
     name: "",
@@ -35,8 +82,13 @@ function AddUser() {
       const accessToken = sessionStorage.getItem("accessToken");
 
       if (!accessToken) {
-        alert("Session expired. Please login again.");
-        navigate("/login");
+        showModal(
+          "error",
+          "Session Expired",
+          "Please login again.",
+          () => navigate("/login")
+        );
+        setRolesLoading(false);
         return;
       }
 
@@ -53,14 +105,23 @@ function AddUser() {
         const data = await response.json();
 
         if (!response.ok) {
-          alert(JSON.stringify(data, null, 2));
+          showModal(
+            "error",
+            "Unable to Load Roles",
+            JSON.stringify(data, null, 2)
+          );
           return;
         }
 
         setRoles(data);
       } catch (error) {
         console.error("Error fetching roles:", error);
-        alert("Unable to load roles.");
+
+        showModal(
+          "error",
+          "Error",
+          "Unable to load roles. Please try again."
+        );
       } finally {
         setRolesLoading(false);
       }
@@ -90,13 +151,21 @@ function AddUser() {
     const accessToken = sessionStorage.getItem("accessToken");
 
     if (!accessToken) {
-      alert("Session expired. Please login again.");
-      navigate("/login");
+      showModal(
+        "error",
+        "Session Expired",
+        "Please login again.",
+        () => navigate("/login")
+      );
       return;
     }
 
     if (!formData.role_fk) {
-      alert("Please select a role.");
+      showModal(
+        "error",
+        "Role Required",
+        "Please select a role before creating the user."
+      );
       return;
     }
 
@@ -130,16 +199,29 @@ function AddUser() {
       const data = await response.json();
 
       if (!response.ok) {
-        alert(JSON.stringify(data, null, 2));
+        showModal(
+          "error",
+          "User Creation Failed",
+          JSON.stringify(data, null, 2)
+        );
         return;
       }
 
-      alert("User created successfully!");
-      navigate("/users");
+      showModal(
+        "success",
+        "Success",
+        "User created successfully!",
+        () => navigate("/users")
+      );
 
     } catch (error) {
       console.error("Error creating user:", error);
-      alert("Unable to connect to the backend server.");
+
+      showModal(
+        "error",
+        "Server Error",
+        "Unable to connect to the backend server."
+      );
     } finally {
       setLoading(false);
     }
@@ -267,6 +349,7 @@ function AddUser() {
               placeholder="Enter city"
             />
           </div>
+
           <div className="common-form-group full-width">
             <label>State</label>
             <input
@@ -320,6 +403,15 @@ function AddUser() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+        onConfirm={modal.onConfirm}
+      />
     </div>
   );
 }

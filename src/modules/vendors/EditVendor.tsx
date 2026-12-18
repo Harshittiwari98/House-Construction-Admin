@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface VendorForm {
   vendor_name: string;
@@ -36,13 +37,33 @@ function EditVendor() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState<"success" | "error">("error");
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: "success" | "error"
+  ) => {
+    setModalTitle(title);
+    setModalMessage(message);
+    setModalType(type);
+    setModalOpen(true);
+  };
 
   useEffect(() => {
     const fetchVendor = async () => {
-      try {
-        const token = sessionStorage.getItem("accessToken");
+      const token = sessionStorage.getItem("accessToken");
 
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      try {
         const response = await fetch(
           `http://127.0.0.1:8000/api/vendors/${id}/`,
           {
@@ -72,8 +93,10 @@ function EditVendor() {
           status: data.status || "active",
         });
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        showModal(
+          "Error",
+          err instanceof Error ? err.message : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -81,7 +104,7 @@ function EditVendor() {
     };
 
     fetchVendor();
-  }, [id]);
+  }, [id, navigate]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -98,12 +121,17 @@ function EditVendor() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
     setSaving(true);
-    setError("");
 
     try {
-      const token = sessionStorage.getItem("accessToken");
-
       const response = await fetch(
         `http://127.0.0.1:8000/api/vendors/${id}/`,
         {
@@ -118,24 +146,54 @@ function EditVendor() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(JSON.stringify(errorData));
+
+        throw new Error(
+          typeof errorData === "object"
+            ? Object.entries(errorData)
+                .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+                .join("\n")
+            : "Failed to update vendor."
+        );
       }
 
-      alert("Vendor updated successfully!");
-      navigate("/vendors");
+      showModal(
+        "Success",
+        "Vendor updated successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to update vendor."
+      showModal(
+        "Error",
+        err instanceof Error ? err.message : "Failed to update vendor.",
+        "error"
       );
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <p>Loading vendor details...</p>;
+  const handleModalClose = () => {
+    setModalOpen(false);
 
-  if (error && !formData.vendor_name) {
-    return <p>{error}</p>;
+    if (modalType === "success") {
+      navigate("/vendors");
+    }
+  };
+
+  if (loading) {
+    return (
+      <>
+        <p>Loading vendor details...</p>
+
+        <Modal
+          isOpen={modalOpen}
+          title={modalTitle}
+          message={modalMessage}
+          type={modalType}
+          onClose={handleModalClose}
+        />
+      </>
+    );
   }
 
   return (
@@ -152,8 +210,6 @@ function EditVendor() {
       </div>
 
       <div className="common-card">
-        {error && <p>{error}</p>}
-
         <form onSubmit={handleSubmit}>
           <div className="common-form-grid">
             <div>
@@ -273,6 +329,14 @@ function EditVendor() {
           </button>
         </form>
       </div>
+
+      <Modal
+        isOpen={modalOpen}
+        title={modalTitle}
+        message={modalMessage}
+        type={modalType}
+        onClose={handleModalClose}
+      />
     </div>
   );
 }

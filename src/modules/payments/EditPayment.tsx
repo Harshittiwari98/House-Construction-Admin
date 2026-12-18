@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Project {
     id: number;
@@ -35,7 +35,6 @@ function EditPayment() {
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState("");
 
     const [formData, setFormData] = useState({
         transaction_id: "",
@@ -49,9 +48,30 @@ function EditPayment() {
         description: "",
     });
 
+    const [modalOpen, setModalOpen] = useState(false);
+    const [modalTitle, setModalTitle] = useState("");
+    const [modalMessage, setModalMessage] = useState("");
+    const [modalType, setModalType] = useState<"success" | "error">("error");
+
+    const showModal = (
+        title: string,
+        message: string,
+        type: "success" | "error"
+    ) => {
+        setModalTitle(title);
+        setModalMessage(message);
+        setModalType(type);
+        setModalOpen(true);
+    };
+
     useEffect(() => {
         const fetchData = async () => {
             try {
+                if (!token) {
+                    navigate("/login", { replace: true });
+                    return;
+                }
+
                 const headers = {
                     Authorization: `Bearer ${token}`,
                 };
@@ -70,6 +90,16 @@ function EditPayment() {
                     ]);
 
                 if (
+                    paymentResponse.status === 401 ||
+                    projectResponse.status === 401 ||
+                    customerResponse.status === 401
+                ) {
+                    sessionStorage.clear();
+                    navigate("/login", { replace: true });
+                    return;
+                }
+
+                if (
                     !paymentResponse.ok ||
                     !projectResponse.ok ||
                     !customerResponse.ok
@@ -78,11 +108,20 @@ function EditPayment() {
                 }
 
                 const payment: Payment = await paymentResponse.json();
-                const projectData: Project[] = await projectResponse.json();
-                const customerData: Customer[] = await customerResponse.json();
+                const projectData = await projectResponse.json();
+                const customerData = await customerResponse.json();
 
-                setProjects(projectData);
-                setCustomers(customerData);
+                setProjects(
+                    Array.isArray(projectData)
+                        ? projectData
+                        : projectData.results || []
+                );
+
+                setCustomers(
+                    Array.isArray(customerData)
+                        ? customerData
+                        : customerData.results || []
+                );
 
                 setFormData({
                     transaction_id: payment.transaction_id,
@@ -96,10 +135,12 @@ function EditPayment() {
                     description: payment.description || "",
                 });
             } catch (err) {
-                setError(
+                showModal(
+                    "Error",
                     err instanceof Error
                         ? err.message
-                        : "Something went wrong."
+                        : "Something went wrong.",
+                    "error"
                 );
             } finally {
                 setLoading(false);
@@ -107,7 +148,7 @@ function EditPayment() {
         };
 
         fetchData();
-    }, [id, token]);
+    }, [id, token, navigate]);
 
     const selectedProject = projects.find(
         (project) => project.id === Number(formData.project)
@@ -142,21 +183,33 @@ function EditPayment() {
         e: React.FormEvent<HTMLFormElement>
     ) => {
         e.preventDefault();
-        setError("");
 
         if (!selectedProject || !selectedCustomer) {
-            setError("Please select a valid project and customer.");
+            showModal(
+                "Validation Error",
+                "Please select a valid project and customer.",
+                "error"
+            );
             return;
         }
 
         if (Number(formData.amount) <= 0) {
-            setError("Payment amount must be greater than zero.");
+            showModal(
+                "Validation Error",
+                "Payment amount must be greater than zero.",
+                "error"
+            );
             return;
         }
 
         setSaving(true);
 
         try {
+            if (!token) {
+                navigate("/login", { replace: true });
+                return;
+            }
+
             const response = await fetch(
                 `http://127.0.0.1:8000/api/payments/${id}/`,
                 {
@@ -174,27 +227,43 @@ function EditPayment() {
                 }
             );
 
+            if (response.status === 401) {
+                sessionStorage.clear();
+                navigate("/login", { replace: true });
+                return;
+            }
+
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(
-                    typeof data === "object"
+                const errorMessage =
+                    typeof data === "object" && data !== null
                         ? Object.entries(data)
                             .map(([key, value]) =>
-                                `${key}: ${Array.isArray(value) ? value.join(", ") : value}`
+                                `${key}: ${
+                                    Array.isArray(value)
+                                        ? value.join(", ")
+                                        : String(value)
+                                }`
                             )
                             .join("\n")
-                        : "Failed to update payment."
-                );
+                        : "Failed to update payment.";
+
+                throw new Error(errorMessage);
             }
 
-            alert("Payment updated successfully!");
-            navigate("/payments");
+            showModal(
+                "Success",
+                "Payment updated successfully!",
+                "success"
+            );
         } catch (err) {
-            setError(
+            showModal(
+                "Error",
                 err instanceof Error
                     ? err.message
-                    : "Something went wrong."
+                    : "Something went wrong.",
+                "error"
             );
         } finally {
             setSaving(false);
@@ -205,6 +274,14 @@ function EditPayment() {
         return (
             <div className="common-page">
                 <p>Loading payment information...</p>
+
+                <Modal
+                    isOpen={modalOpen}
+                    title={modalTitle}
+                    message={modalMessage}
+                    type={modalType}
+                    onClose={() => setModalOpen(false)}
+                />
             </div>
         );
     }
@@ -343,14 +420,6 @@ function EditPayment() {
                         />
                     </div>
 
-                    {error && (
-                        <div className="common-full-width">
-                            <p style={{ color: "red", whiteSpace: "pre-line" }}>
-                                {error}
-                            </p>
-                        </div>
-                    )}
-
                     <div className="common-form-actions common-full-width">
                         <Link
                             to="/payments"
@@ -369,6 +438,20 @@ function EditPayment() {
                     </div>
                 </form>
             </div>
+
+            <Modal
+                isOpen={modalOpen}
+                title={modalTitle}
+                message={modalMessage}
+                type={modalType}
+                onClose={() => {
+                    setModalOpen(false);
+
+                    if (modalType === "success") {
+                        navigate("/payments");
+                    }
+                }}
+            />
         </div>
     );
 }

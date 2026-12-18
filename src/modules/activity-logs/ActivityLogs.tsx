@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Activity {
     id: number;
@@ -14,20 +15,27 @@ interface Activity {
 }
 
 function ActivityLogs() {
+    const navigate = useNavigate();
+    const token = sessionStorage.getItem("accessToken");
+
     const [activities, setActivities] = useState<Activity[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+
+    const [modalOpen, setModalOpen] = useState(false);
+    const [modalMessage, setModalMessage] = useState("");
+
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const activitiesPerPage = 10;
 
     useEffect(() => {
+        if (!token) {
+            navigate("/login", { replace: true });
+            return;
+        }
+
         const fetchActivities = async () => {
             try {
-                const token = sessionStorage.getItem("accessToken");
-
-                if (!token) {
-                    setError("Please log in to view activity logs.");
-                    return;
-                }
-
                 const response = await fetch(
                     "http://127.0.0.1:8000/api/activity-logs/",
                     {
@@ -43,21 +51,25 @@ function ActivityLogs() {
                     throw new Error("Failed to fetch activity logs.");
                 }
 
-                const data: Activity[] = await response.json();
-                setActivities(data);
+                const data = await response.json();
+
+                setActivities(
+                    Array.isArray(data) ? data : data.results || []
+                );
             } catch (err) {
-                setError(
+                setModalMessage(
                     err instanceof Error
                         ? err.message
                         : "Something went wrong."
                 );
+                setModalOpen(true);
             } finally {
                 setLoading(false);
             }
         };
 
         fetchActivities();
-    }, []);
+    }, [token, navigate]);
 
     const formatDate = (date: string) => {
         return new Date(date).toLocaleString("en-IN", {
@@ -68,6 +80,19 @@ function ActivityLogs() {
             minute: "2-digit",
         });
     };
+
+    // Pagination calculations
+    const totalPages = Math.ceil(
+        activities.length / activitiesPerPage
+    );
+
+    const indexOfLastActivity = currentPage * activitiesPerPage;
+    const indexOfFirstActivity = indexOfLastActivity - activitiesPerPage;
+
+    const currentActivities = activities.slice(
+        indexOfFirstActivity,
+        indexOfLastActivity
+    );
 
     return (
         <div className="common-page">
@@ -112,16 +137,12 @@ function ActivityLogs() {
                                 <tr>
                                     <td colSpan={8}>Loading activities...</td>
                                 </tr>
-                            ) : error ? (
-                                <tr>
-                                    <td colSpan={8}>{error}</td>
-                                </tr>
                             ) : activities.length === 0 ? (
                                 <tr>
                                     <td colSpan={8}>No activity records found.</td>
                                 </tr>
                             ) : (
-                                activities.map((item) => (
+                                currentActivities.map((item) => (
                                     <tr key={item.id}>
                                         <td>{item.id}</td>
                                         <td>{item.user || "Unknown"}</td>
@@ -154,7 +175,64 @@ function ActivityLogs() {
                         </tbody>
                     </table>
                 </div>
+
+                {!loading && activities.length > 0 && (
+                    <div className="pagination-container">
+                        <div className="pagination-info">
+                            Showing {indexOfFirstActivity + 1} to{" "}
+                            {Math.min(indexOfLastActivity, activities.length)} of{" "}
+                            {activities.length} activities
+                        </div>
+
+                        <div className="pagination-buttons">
+                            <button
+                                className="pagination-btn"
+                                onClick={() =>
+                                    setCurrentPage((prev) => prev - 1)
+                                }
+                                disabled={currentPage === 1}
+                            >
+                                Previous
+                            </button>
+
+                            {Array.from(
+                                { length: totalPages },
+                                (_, index) => index + 1
+                            ).map((page) => (
+                                <button
+                                    key={page}
+                                    className={`pagination-btn ${
+                                        currentPage === page
+                                            ? "pagination-active"
+                                            : ""
+                                    }`}
+                                    onClick={() => setCurrentPage(page)}
+                                >
+                                    {page}
+                                </button>
+                            ))}
+
+                            <button
+                                className="pagination-btn"
+                                onClick={() =>
+                                    setCurrentPage((prev) => prev + 1)
+                                }
+                                disabled={currentPage === totalPages}
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
+
+            <Modal
+                isOpen={modalOpen}
+                title="Activity Logs Error"
+                message={modalMessage}
+                type="error"
+                onClose={() => setModalOpen(false)}
+            />
         </div>
     );
 }

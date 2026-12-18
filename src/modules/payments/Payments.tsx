@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Payment {
     id: number;
@@ -18,10 +18,26 @@ interface Payment {
 }
 
 function Payments() {
+    const navigate = useNavigate();
+
     const [payments, setPayments] = useState<Payment[]>([]);
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const paymentsPerPage = 10;
+
+    const [modalOpen, setModalOpen] = useState(false);
+    const [modalTitle, setModalTitle] = useState("");
+    const [modalMessage, setModalMessage] = useState("");
+    const [modalType, setModalType] = useState<
+        "success" | "error" | "confirm"
+    >("error");
+
+    const [selectedPaymentId, setSelectedPaymentId] = useState<number | null>(
+        null
+    );
+    const [deleting, setDeleting] = useState(false);
 
     const token = sessionStorage.getItem("accessToken");
 
@@ -33,40 +49,73 @@ function Payments() {
         currentUser.is_superuser ||
         currentUser.role?.trim().toLowerCase() === "admin";
 
-    const fetchPayments = async () => {
-        try {
-            const response = await fetch(
-                "http://127.0.0.1:8000/api/payments/",
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Failed to fetch payments.");
-            }
-
-            const data = await response.json();
-            setPayments(data);
-        } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Something went wrong."
-            );
-        } finally {
-            setLoading(false);
-        }
+    const showModal = (
+        title: string,
+        message: string,
+        type: "success" | "error" | "confirm"
+    ) => {
+        setModalTitle(title);
+        setModalMessage(message);
+        setModalType(type);
+        setModalOpen(true);
     };
 
     useEffect(() => {
-        fetchPayments();
-    }, []);
+        const fetchPayments = async () => {
+            try {
+                if (!token) {
+                    navigate("/login", { replace: true });
+                    return;
+                }
 
-    const handleDelete = async (id: number) => {
-        if (!window.confirm("Are you sure you want to delete this payment?")) {
-            return;
-        }
+                const response = await fetch(
+                    "http://127.0.0.1:8000/api/payments/",
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`,
+                        },
+                    }
+                );
+
+                if (response.status === 401) {
+                    sessionStorage.clear();
+                    navigate("/login", { replace: true });
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch payments.");
+                }
+
+                const data = await response.json();
+                setPayments(Array.isArray(data) ? data : data.results || []);
+            } catch (err) {
+                showModal(
+                    "Error",
+                    err instanceof Error
+                        ? err.message
+                        : "Something went wrong.",
+                    "error"
+                );
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchPayments();
+    }, [token, navigate]);
+
+    const handleDelete = (id: number) => {
+        setSelectedPaymentId(id);
+        showModal(
+            "Confirm Delete",
+            "Are you sure you want to delete this payment?",
+            "confirm"
+        );
+    };
+
+    const confirmDelete = async (id: number) => {
+        setDeleting(true);
 
         try {
             const response = await fetch(
@@ -79,6 +128,12 @@ function Payments() {
                 }
             );
 
+            if (response.status === 401) {
+                sessionStorage.clear();
+                navigate("/login", { replace: true });
+                return;
+            }
+
             if (!response.ok) {
                 throw new Error("Failed to delete payment.");
             }
@@ -86,10 +141,33 @@ function Payments() {
             setPayments((prev) =>
                 prev.filter((payment) => payment.id !== id)
             );
-        } catch (err) {
-            alert(
-                err instanceof Error ? err.message : "Something went wrong."
+
+            showModal(
+                "Success",
+                "Payment deleted successfully!",
+                "success"
             );
+        } catch (err) {
+            showModal(
+                "Error",
+                err instanceof Error
+                    ? err.message
+                    : "Something went wrong.",
+                "error"
+            );
+        } finally {
+            setDeleting(false);
+            setSelectedPaymentId(null);
+        }
+    };
+
+    const handleModalConfirm = () => {
+        const id = selectedPaymentId;
+
+        setModalOpen(false);
+
+        if (id !== null) {
+            void confirmDelete(id);
         }
     };
 
@@ -104,6 +182,31 @@ function Payments() {
             .join(" ")
             .toLowerCase()
             .includes(search.toLowerCase())
+    );
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [search]);
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredPayments.length / paymentsPerPage)
+    );
+
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
+    const startIndex = (currentPage - 1) * paymentsPerPage;
+    const endIndex = startIndex + paymentsPerPage;
+
+    const currentPayments = filteredPayments.slice(startIndex, endIndex);
+
+    const pageNumbers = Array.from(
+        { length: totalPages },
+        (_, index) => index + 1
     );
 
     return (
@@ -166,16 +269,12 @@ function Payments() {
                                 <tr>
                                     <td colSpan={9}>Loading payments...</td>
                                 </tr>
-                            ) : error ? (
-                                <tr>
-                                    <td colSpan={9}>{error}</td>
-                                </tr>
-                            ) : filteredPayments.length === 0 ? (
+                            ) : currentPayments.length === 0 ? (
                                 <tr>
                                     <td colSpan={9}>No payments found.</td>
                                 </tr>
                             ) : (
-                                filteredPayments.map((payment) => (
+                                currentPayments.map((payment) => (
                                     <tr key={payment.id}>
                                         <td>{payment.id}</td>
                                         <td>{payment.transaction_id}</td>
@@ -218,10 +317,12 @@ function Payments() {
 
                                             {isAdmin && (
                                                 <button
+                                                    type="button"
                                                     className="common-btn"
                                                     onClick={() =>
                                                         handleDelete(payment.id)
                                                     }
+                                                    disabled={deleting}
                                                 >
                                                     Delete
                                                 </button>
@@ -233,7 +334,61 @@ function Payments() {
                         </tbody>
                     </table>
                 </div>
+
+                {!loading && (
+                    <div className="pagination-container">
+                        <div className="pagination-info">
+                            Showing {filteredPayments.length === 0 ? 0 : startIndex + 1} to{" "}
+                            {Math.min(endIndex, filteredPayments.length)} of{" "}
+                            {filteredPayments.length} payments
+                        </div>
+
+                        <div className="pagination-buttons">
+                            <button
+                                className="pagination-btn"
+                                onClick={() => setCurrentPage(currentPage - 1)}
+                                disabled={currentPage === 1}
+                            >
+                                Previous
+                            </button>
+
+                            {pageNumbers.map((page) => (
+                                <button
+                                    key={page}
+                                    className={`pagination-btn ${
+                                        currentPage === page
+                                            ? "pagination-active"
+                                            : ""
+                                    }`}
+                                    onClick={() => setCurrentPage(page)}
+                                >
+                                    {page}
+                                </button>
+                            ))}
+
+                            <button
+                                className="pagination-btn"
+                                onClick={() => setCurrentPage(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
+
+            <Modal
+                isOpen={modalOpen}
+                title={modalTitle}
+                message={modalMessage}
+                type={modalType}
+                onClose={() => {
+                    setModalOpen(false);
+                    setSelectedPaymentId(null);
+                }}
+                onConfirm={handleModalConfirm}
+            />
         </div>
     );
 }

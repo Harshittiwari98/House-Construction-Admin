@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Customer {
   id: number;
@@ -18,13 +19,22 @@ interface ProjectForm {
   status: string;
 }
 
+type ModalType = "success" | "error";
+
 function EditProject() {
   const { id } = useParams();
   const navigate = useNavigate();
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success" as ModalType,
+  });
 
   const [formData, setFormData] = useState<ProjectForm>({
     project_name: "",
@@ -37,12 +47,43 @@ function EditProject() {
     status: "planning",
   });
 
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const shouldNavigate = modal.type === "success";
+
+    setModal((previous) => ({
+      ...previous,
+      isOpen: false,
+    }));
+
+    if (shouldNavigate) {
+      navigate("/projects");
+    }
+  };
+
   // Fetch existing project and customer data
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        const token = sessionStorage.getItem("accessToken");
+      const token = sessionStorage.getItem("accessToken");
 
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      try {
         const headers = {
           Authorization: `Bearer ${token}`,
         };
@@ -72,8 +113,12 @@ function EditProject() {
           status: projectData.status,
         });
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        showModal(
+          "Loading Failed",
+          err instanceof Error
+            ? err.message
+            : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -81,7 +126,7 @@ function EditProject() {
     };
 
     fetchData();
-  }, [id]);
+  }, [id, navigate]);
 
   // Handle input changes
   const handleChange = (
@@ -98,17 +143,21 @@ function EditProject() {
   };
 
   // Update project
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
-    setError("");
+
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
-      const token = sessionStorage.getItem("accessToken");
-
-      if (!token) {
-        throw new Error("Please log in again.");
-      }
-
       const response = await fetch(
         `http://127.0.0.1:8000/api/projects/${id}/`,
         {
@@ -125,21 +174,52 @@ function EditProject() {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(JSON.stringify(errorData));
+        let errorMessage = "Failed to update project.";
+
+        try {
+          const errorData = await response.json();
+          errorMessage =
+            typeof errorData === "string"
+              ? errorData
+              : JSON.stringify(errorData);
+        } catch {
+          // Keep the default error message.
+        }
+
+        throw new Error(errorMessage);
       }
 
-      alert("Project updated successfully!");
-      navigate("/projects");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
+      showModal(
+        "Success",
+        "Project updated successfully!",
+        "success"
       );
+    } catch (err) {
+      showModal(
+        "Update Failed",
+        err instanceof Error
+          ? err.message
+          : "Something went wrong.",
+        "error"
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
   if (loading) {
-    return <div className="common-page">Loading project information...</div>;
+    return (
+      <div className="common-page">
+        Loading project information...
+        <Modal
+          isOpen={modal.isOpen}
+          title={modal.title}
+          message={modal.message}
+          type={modal.type}
+          onClose={closeModal}
+        />
+      </div>
+    );
   }
 
   return (
@@ -155,8 +235,6 @@ function EditProject() {
         <h3>Project Information</h3>
 
         <form className="common-form" onSubmit={handleSubmit}>
-          {error && <p className="error-message">{error}</p>}
-
           <div className="common-form-group">
             <label>Project Name</label>
             <input
@@ -267,12 +345,21 @@ function EditProject() {
             <button
               type="submit"
               className="common-btn common-btn-primary"
+              disabled={submitting}
             >
-              Update Project
+              {submitting ? "Updating..." : "Update Project"}
             </button>
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Role {
   id: number;
@@ -15,6 +16,15 @@ interface UserFormData {
   phone_number: string;
   role_fk: string;
   status: string;
+}
+
+type ModalType = "success" | "error" | "confirm";
+
+interface ModalState {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  type: ModalType;
 }
 
 function EditUser() {
@@ -34,14 +44,46 @@ function EditUser() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modal, setModal] = useState<ModalState>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success",
+  });
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const shouldNavigate = modal.type === "success";
+
+    setModal((prev) => ({
+      ...prev,
+      isOpen: false,
+    }));
+
+    if (shouldNavigate) {
+      navigate("/users");
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
       const accessToken = sessionStorage.getItem("accessToken");
 
       if (!accessToken) {
-        navigate("/login");
+        navigate("/login", { replace: true });
         return;
       }
 
@@ -90,7 +132,12 @@ function EditUser() {
 
       } catch (err) {
         console.error(err);
-        setError("Unable to load user details or roles.");
+
+        showModal(
+          "Loading Failed",
+          "Unable to load user details or roles. Please try again.",
+          "error"
+        );
       } finally {
         setLoading(false);
       }
@@ -110,23 +157,28 @@ function EditUser() {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
 
     const accessToken = sessionStorage.getItem("accessToken");
 
     if (!accessToken) {
-      navigate("/login");
+      navigate("/login", { replace: true });
       return;
     }
 
     if (!formData.role_fk) {
-      setError("Please select a role.");
+      showModal(
+        "Validation Error",
+        "Please select a role.",
+        "error"
+      );
       return;
     }
 
     setSaving(true);
-    setError("");
 
     try {
       const response = await fetch(
@@ -151,16 +203,28 @@ function EditUser() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(JSON.stringify(data));
+        showModal(
+          "Update Failed",
+          JSON.stringify(data, null, 2),
+          "error"
+        );
         return;
       }
 
-      alert("User updated successfully!");
-      navigate("/users");
+      showModal(
+        "Success",
+        "User updated successfully!",
+        "success"
+      );
 
     } catch (err) {
       console.error(err);
-      setError("Unable to connect to the backend server.");
+
+      showModal(
+        "Error",
+        "Unable to connect to the backend server.",
+        "error"
+      );
     } finally {
       setSaving(false);
     }
@@ -181,8 +245,6 @@ function EditUser() {
 
       <div className="common-card">
         <h3>User Information</h3>
-
-        {error && <p>{error}</p>}
 
         <form className="common-form" onSubmit={handleSubmit}>
           <div className="common-form-group">
@@ -259,7 +321,10 @@ function EditUser() {
           </div>
 
           <div className="common-form-actions">
-            <Link to="/users" className="common-btn common-btn-secondary">
+            <Link
+              to="/users"
+              className="common-btn common-btn-secondary"
+            >
               Cancel
             </Link>
 
@@ -273,6 +338,14 @@ function EditUser() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

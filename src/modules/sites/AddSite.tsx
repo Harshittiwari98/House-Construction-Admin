@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Project {
   id: number;
@@ -24,6 +25,8 @@ interface Assignment {
   assigned_at: string;
 }
 
+type ModalType = "success" | "error";
+
 function AddSite() {
   const navigate = useNavigate();
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -34,7 +37,13 @@ function AddSite() {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success" as ModalType,
+  });
 
   const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -50,12 +59,43 @@ function AddSite() {
     status: "active",
   });
 
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const wasSuccess = modal.type === "success";
+
+    setModal((previous) => ({
+      ...previous,
+      isOpen: false,
+    }));
+
+    if (wasSuccess) {
+      navigate("/sites", { replace: true });
+    }
+  };
+
   // Fetch projects, users, and existing site assignments
   useEffect(() => {
     const fetchFormData = async () => {
-      try {
-        const token = sessionStorage.getItem("accessToken");
+      const token = sessionStorage.getItem("accessToken");
 
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      try {
         const headers = {
           Authorization: `Bearer ${token}`,
         };
@@ -90,7 +130,6 @@ function AddSite() {
         setProjects(projectData);
         setUsers(userData.filter((user) => user.is_active));
 
-        // Calculate assigned site count for every employee
         const counts: Record<number, number> = {};
 
         assignmentData.forEach((assignment) => {
@@ -100,8 +139,14 @@ function AddSite() {
 
         setSiteCounts(counts);
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        console.error(err);
+
+        showModal(
+          "Loading Failed",
+          err instanceof Error
+            ? err.message
+            : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -109,7 +154,7 @@ function AddSite() {
     };
 
     fetchFormData();
-  }, []);
+  }, [navigate]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -140,7 +185,6 @@ function AddSite() {
     });
   };
 
-  // Select or deselect employee
   const handleUserSelection = (userId: number) => {
     setSelectedUsers((previousUsers) =>
       previousUsers.includes(userId)
@@ -149,14 +193,12 @@ function AddSite() {
     );
   };
 
-  // Remove selected employee
   const removeSelectedUser = (userId: number) => {
     setSelectedUsers((previousUsers) =>
       previousUsers.filter((id) => id !== userId)
     );
   };
 
-  // Search employees by name, username, role, or city
   const filteredUsers = users.filter((user) =>
     `${user.name} ${user.username} ${user.role} ${user.city || ""}`
       .toLowerCase()
@@ -166,12 +208,17 @@ function AddSite() {
   // Create site and assign selected employees
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
+
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const token = sessionStorage.getItem("accessToken");
-
       const response = await fetch("http://127.0.0.1:8000/api/sites/", {
         method: "POST",
         headers: {
@@ -185,17 +232,32 @@ function AddSite() {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(JSON.stringify(data));
+        const errorMessage = data
+          ? typeof data === "string"
+            ? data
+            : JSON.stringify(data)
+          : "Failed to create site.";
+
+        throw new Error(errorMessage);
       }
 
-      alert("Site created and users assigned successfully!");
-      navigate("/sites");
+      showModal(
+        "Success",
+        "Site created and users assigned successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
+      console.error(err);
+
+      showModal(
+        "Creation Failed",
+        err instanceof Error
+          ? err.message
+          : "Something went wrong.",
+        "error"
       );
     } finally {
       setSubmitting(false);
@@ -213,8 +275,6 @@ function AddSite() {
 
       <div className="common-card">
         <h3>Site Information</h3>
-
-        {error && <p className="error-message">{error}</p>}
 
         <form className="common-form" onSubmit={handleSubmit}>
           <div className="common-form-group">
@@ -373,7 +433,6 @@ function AddSite() {
                         const assignedCount = siteCounts[user.id] || 0;
 
                         return (
-
                           <label
                             key={user.id}
                             style={{
@@ -445,7 +504,6 @@ function AddSite() {
                               {assignedCount} {assignedCount === 1 ? "Site" : "Sites"}
                             </span>
                           </label>
-
                         );
                       })
                     ) : (
@@ -536,6 +594,14 @@ function AddSite() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

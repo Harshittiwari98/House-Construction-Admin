@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface CustomerForm {
   customer_name: string;
@@ -13,6 +14,8 @@ interface CustomerForm {
   pin_code: string;
   status: "active" | "inactive";
 }
+
+type ModalType = "success" | "error";
 
 function EditCustomer() {
   const { id } = useParams();
@@ -32,13 +35,51 @@ function EditCustomer() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
 
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success" as ModalType,
+  });
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const shouldNavigate = modal.type === "success";
+
+    setModal((previous) => ({
+      ...previous,
+      isOpen: false,
+    }));
+
+    if (shouldNavigate) {
+      navigate("/customers");
+    }
+  };
+
+  // Fetch customer details
   useEffect(() => {
     const fetchCustomer = async () => {
-      try {
-        const token = sessionStorage.getItem("accessToken");
+      const token = sessionStorage.getItem("accessToken");
 
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      try {
         const response = await fetch(
           `http://127.0.0.1:8000/api/customers/${id}/`,
           {
@@ -66,8 +107,12 @@ function EditCustomer() {
           status: data.status || "active",
         });
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        showModal(
+          "Loading Failed",
+          err instanceof Error
+            ? err.message
+            : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -75,10 +120,13 @@ function EditCustomer() {
     };
 
     fetchCustomer();
-  }, [id]);
+  }, [id, navigate]);
 
+  // Handle input changes
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
   ) => {
     const { name, value } = e.target;
 
@@ -88,14 +136,20 @@ function EditCustomer() {
     }));
   };
 
+  // Update customer
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
     setSaving(true);
-    setError("");
 
     try {
-      const token = sessionStorage.getItem("accessToken");
-
       const response = await fetch(
         `http://127.0.0.1:8000/api/customers/${id}/`,
         {
@@ -109,25 +163,52 @@ function EditCustomer() {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(JSON.stringify(errorData));
+        let errorMessage = "Failed to update customer.";
+
+        try {
+          const errorData = await response.json();
+          errorMessage =
+            typeof errorData === "string"
+              ? errorData
+              : JSON.stringify(errorData);
+        } catch {
+          // Keep the default error message.
+        }
+
+        throw new Error(errorMessage);
       }
 
-      alert("Customer updated successfully!");
-      navigate("/customers");
+      showModal(
+        "Success",
+        "Customer updated successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to update customer."
+      showModal(
+        "Update Failed",
+        err instanceof Error
+          ? err.message
+          : "Failed to update customer.",
+        "error"
       );
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <p>Loading customer details...</p>;
-
-  if (error && !formData.customer_name) {
-    return <p>{error}</p>;
+  if (loading) {
+    return (
+      <div className="common-page">
+        <p>Loading customer details...</p>
+        <Modal
+          isOpen={modal.isOpen}
+          title={modal.title}
+          message={modal.message}
+          type={modal.type}
+          onClose={closeModal}
+        />
+      </div>
+    );
   }
 
   return (
@@ -138,14 +219,15 @@ function EditCustomer() {
           <p>Update customer information</p>
         </div>
 
-        <Link to="/customers" className="common-btn common-btn-secondary">
+        <Link
+          to="/customers"
+          className="common-btn common-btn-secondary"
+        >
           Back to Customers
         </Link>
       </div>
 
       <div className="common-card">
-        {error && <p>{error}</p>}
-
         <form onSubmit={handleSubmit}>
           <div className="common-form-grid">
             <div>
@@ -245,6 +327,14 @@ function EditCustomer() {
           </button>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

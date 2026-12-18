@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Customer {
   id: number;
@@ -18,12 +19,21 @@ interface ProjectForm {
   status: string;
 }
 
+type ModalType = "success" | "error";
+
 function AddProject() {
   const navigate = useNavigate();
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success" as ModalType,
+  });
 
   const [formData, setFormData] = useState<ProjectForm>({
     project_name: "",
@@ -36,12 +46,43 @@ function AddProject() {
     status: "planning",
   });
 
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const shouldNavigate = modal.type === "success";
+
+    setModal((previous) => ({
+      ...previous,
+      isOpen: false,
+    }));
+
+    if (shouldNavigate) {
+      navigate("/projects");
+    }
+  };
+
   // Fetch customers from Django
   useEffect(() => {
     const fetchCustomers = async () => {
-      try {
-        const token = sessionStorage.getItem("accessToken");
+      const token = sessionStorage.getItem("accessToken");
 
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      try {
         const response = await fetch(
           "http://127.0.0.1:8000/api/customers/",
           {
@@ -58,8 +99,12 @@ function AddProject() {
         const data = await response.json();
         setCustomers(data);
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        showModal(
+          "Loading Failed",
+          err instanceof Error
+            ? err.message
+            : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -67,7 +112,7 @@ function AddProject() {
     };
 
     fetchCustomers();
-  }, []);
+  }, [navigate]);
 
   // Handle input changes
   const handleChange = (
@@ -84,17 +129,21 @@ function AddProject() {
   };
 
   // Submit project to Django
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
-    setError("");
+
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
-      const token = sessionStorage.getItem("accessToken");
-
-      if (!token) {
-        throw new Error("Please log in again.");
-      }
-
       const response = await fetch(
         "http://127.0.0.1:8000/api/projects/",
         {
@@ -111,16 +160,36 @@ function AddProject() {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(JSON.stringify(errorData));
+        let errorMessage = "Failed to create project.";
+
+        try {
+          const errorData = await response.json();
+          errorMessage =
+            typeof errorData === "string"
+              ? errorData
+              : JSON.stringify(errorData);
+        } catch {
+          // Keep the default error message.
+        }
+
+        throw new Error(errorMessage);
       }
 
-      alert("Project created successfully!");
-      navigate("/projects");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
+      showModal(
+        "Success",
+        "Project created successfully!",
+        "success"
       );
+    } catch (err) {
+      showModal(
+        "Creation Failed",
+        err instanceof Error
+          ? err.message
+          : "Something went wrong.",
+        "error"
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -137,10 +206,6 @@ function AddProject() {
         <h3>Project Information</h3>
 
         <form className="common-form" onSubmit={handleSubmit}>
-          {error && (
-            <p className="error-message">{error}</p>
-          )}
-
           <div className="common-form-group">
             <label>Project Name</label>
             <input
@@ -259,13 +324,21 @@ function AddProject() {
             <button
               type="submit"
               className="common-btn common-btn-primary"
-              disabled={loading || customers.length === 0}
+              disabled={loading || submitting || customers.length === 0}
             >
-              Create Project
+              {submitting ? "Creating..." : "Create Project"}
             </button>
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

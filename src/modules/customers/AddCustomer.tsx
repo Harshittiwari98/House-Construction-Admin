@@ -1,6 +1,9 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
+
+type ModalType = "success" | "error";
 
 function AddCustomer() {
   const navigate = useNavigate();
@@ -18,7 +21,39 @@ function AddCustomer() {
   });
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success" as ModalType,
+  });
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const shouldNavigate = modal.type === "success";
+
+    setModal((previous) => ({
+      ...previous,
+      isOpen: false,
+    }));
+
+    if (shouldNavigate) {
+      navigate("/customers");
+    }
+  };
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -34,10 +69,14 @@ function AddCustomer() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
 
     try {
       const token = sessionStorage.getItem("accessToken");
+
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
 
       const response = await fetch(
         "http://127.0.0.1:8000/api/customers/",
@@ -54,14 +93,23 @@ function AddCustomer() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(JSON.stringify(data));
+        throw new Error(
+          typeof data === "string" ? data : JSON.stringify(data)
+        );
       }
 
-      alert("Customer created successfully!");
-      navigate("/customers");
+      showModal(
+        "Success",
+        "Customer created successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create customer."
+      showModal(
+        "Creation Failed",
+        err instanceof Error
+          ? err.message
+          : "Failed to create customer.",
+        "error"
       );
     } finally {
       setLoading(false);
@@ -182,8 +230,6 @@ function AddCustomer() {
             </select>
           </div>
 
-          {error && <p style={{ color: "red" }}>{error}</p>}
-
           <div className="common-form-actions">
             <Link
               to="/customers"
@@ -202,6 +248,14 @@ function AddCustomer() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

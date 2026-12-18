@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Vendor {
   id: number;
@@ -26,7 +26,6 @@ function AddMaterial() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState<MaterialForm>({
     material_name: "",
@@ -40,10 +39,31 @@ function AddMaterial() {
     status: "available",
   });
 
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState<"success" | "error">("error");
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: "success" | "error"
+  ) => {
+    setModalTitle(title);
+    setModalMessage(message);
+    setModalType(type);
+    setModalOpen(true);
+  };
+
   useEffect(() => {
     const fetchVendors = async () => {
       try {
         const token = sessionStorage.getItem("accessToken");
+
+        if (!token) {
+          navigate("/login", { replace: true });
+          return;
+        }
 
         const response = await fetch(
           "http://127.0.0.1:8000/api/vendors/",
@@ -54,16 +74,29 @@ function AddMaterial() {
           }
         );
 
+        if (response.status === 401) {
+          sessionStorage.clear();
+          navigate("/login", { replace: true });
+          return;
+        }
+
         if (!response.ok) {
           throw new Error("Failed to load vendors.");
         }
 
-        const data: Vendor[] = await response.json();
+        const data = await response.json();
+        const vendorList: Vendor[] = Array.isArray(data)
+          ? data
+          : data.results || [];
 
-        setVendors(data.filter((vendor) => vendor.status === "active"));
+        setVendors(
+          vendorList.filter((vendor) => vendor.status === "active")
+        );
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        showModal(
+          "Error",
+          err instanceof Error ? err.message : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -71,7 +104,7 @@ function AddMaterial() {
     };
 
     fetchVendors();
-  }, []);
+  }, [navigate]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -88,15 +121,25 @@ function AddMaterial() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (Number(formData.quantity) <= 0 || Number(formData.unit_price) <= 0) {
+      showModal(
+        "Validation Error",
+        "Quantity and unit price must be greater than zero.",
+        "error"
+      );
+      return;
+    }
+
     setSaving(true);
-    setError("");
 
     try {
-      if (Number(formData.quantity) <= 0 || Number(formData.unit_price) <= 0) {
-        throw new Error("Quantity and unit price must be greater than zero.");
-      }
-
       const token = sessionStorage.getItem("accessToken");
+
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
 
       const response = await fetch(
         "http://127.0.0.1:8000/api/materials/",
@@ -115,16 +158,41 @@ function AddMaterial() {
         }
       );
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(JSON.stringify(errorData));
+      if (response.status === 401) {
+        sessionStorage.clear();
+        navigate("/login", { replace: true });
+        return;
       }
 
-      alert("Material created successfully!");
-      navigate("/materials");
+      if (!response.ok) {
+        const errorData = await response.json();
+
+        const errorMessage =
+          typeof errorData === "object" && errorData !== null
+            ? Object.entries(errorData)
+                .map(([field, errors]) => {
+                  const message = Array.isArray(errors)
+                    ? errors.join(", ")
+                    : String(errors);
+
+                  return `${field}: ${message}`;
+                })
+                .join("\n")
+            : "Failed to create material.";
+
+        throw new Error(errorMessage);
+      }
+
+      showModal(
+        "Success",
+        "Material created successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create material."
+      showModal(
+        "Error",
+        err instanceof Error ? err.message : "Failed to create material.",
+        "error"
       );
     } finally {
       setSaving(false);
@@ -152,7 +220,6 @@ function AddMaterial() {
           <h3>Material Information</h3>
         </div>
 
-        {error && <p>{error}</p>}
         {loading && <p>Loading vendors...</p>}
 
         <form className="common-form" onSubmit={handleSubmit}>
@@ -249,6 +316,7 @@ function AddMaterial() {
                 </option>
               ))}
             </select>
+
             {!loading && vendors.length === 0 && (
               <p>No active vendors available.</p>
             )}
@@ -307,6 +375,20 @@ function AddMaterial() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modalOpen}
+        title={modalTitle}
+        message={modalMessage}
+        type={modalType}
+        onClose={() => {
+          setModalOpen(false);
+
+          if (modalType === "success") {
+            navigate("/materials");
+          }
+        }}
+      />
     </div>
   );
 }

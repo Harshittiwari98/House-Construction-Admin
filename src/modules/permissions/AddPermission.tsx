@@ -1,140 +1,172 @@
 
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 function AddPermission() {
-  const navigate = useNavigate();
+    const navigate = useNavigate();
 
-  const [name, setName] = useState("");
-  const [codename, setCodename] = useState("");
-  const [description, setDescription] = useState("");
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+    const [name, setName] = useState("");
+    const [codename, setCodename] = useState("");
+    const [description, setDescription] = useState("");
+    const [saving, setSaving] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+    const [modalOpen, setModalOpen] = useState(false);
+    const [modalTitle, setModalTitle] = useState("");
+    const [modalMessage, setModalMessage] = useState("");
+    const [modalType, setModalType] = useState<"success" | "error">("error");
 
-    const accessToken = sessionStorage.getItem("accessToken");
+    const showModal = (
+        title: string,
+        message: string,
+        type: "success" | "error"
+    ) => {
+        setModalTitle(title);
+        setModalMessage(message);
+        setModalType(type);
+        setModalOpen(true);
+    };
 
-    if (!accessToken) {
-      setError("Session expired. Please login again.");
-      return;
-    }
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
 
-    setSaving(true);
-    setError("");
+        const accessToken = sessionStorage.getItem("accessToken");
 
-    try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/permissions/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            name,
-            codename,
-            description,
-          }),
+        if (!accessToken) {
+            navigate("/login", { replace: true });
+            return;
         }
-      );
 
-      const data = await response.json();
+        setSaving(true);
 
-      if (!response.ok) {
-        throw new Error(
-          data.codename?.[0] ||
-          data.name?.[0] ||
-          data.detail ||
-          "Unable to create permission."
-        );
-      }
+        try {
+            const response = await fetch(
+                "http://127.0.0.1:8000/api/permissions/",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    body: JSON.stringify({
+                        name,
+                        codename,
+                        description,
+                    }),
+                }
+            );
 
-      alert("Permission created successfully!");
-      navigate("/permissions");
-    } catch (err) {
-      console.error(err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to connect to the backend server."
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
+            const data = await response.json();
 
-  return (
-    <div className="common-page">
-      <div className="common-header">
-        <div>
-          <h2>Add Permission</h2>
-          <p>Create a new system permission</p>
+            if (!response.ok) {
+                throw new Error(
+                    data.codename?.[0] ||
+                    data.name?.[0] ||
+                    data.detail ||
+                    "Unable to create permission."
+                );
+            }
+
+            showModal(
+                "Success",
+                "Permission created successfully!",
+                "success"
+            );
+        } catch (err) {
+            showModal(
+                "Creation Failed",
+                err instanceof Error
+                    ? err.message
+                    : "Unable to connect to the backend server.",
+                "error"
+            );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleModalClose = () => {
+        setModalOpen(false);
+
+        if (modalType === "success") {
+            navigate("/permissions", { replace: true });
+        }
+    };
+
+    return (
+        <div className="common-page">
+            <div className="common-header">
+                <div>
+                    <h2>Add Permission</h2>
+                    <p>Create a new system permission</p>
+                </div>
+            </div>
+
+            <div className="common-card">
+                <h3>Permission Information</h3>
+
+                <form className="common-form" onSubmit={handleSubmit}>
+                    <div className="common-form-group">
+                        <label>Permission Name</label>
+                        <input
+                            type="text"
+                            placeholder="Enter permission name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <div className="common-form-group">
+                        <label>Codename</label>
+                        <input
+                            type="text"
+                            placeholder="Example: add_user"
+                            value={codename}
+                            onChange={(e) => setCodename(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <div className="common-form-group common-full-width">
+                        <label>Description</label>
+                        <textarea
+                            placeholder="Enter permission description"
+                            rows={4}
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="common-form-actions">
+                        <Link
+                            to="/permissions"
+                            className="common-btn common-btn-secondary"
+                        >
+                            Cancel
+                        </Link>
+
+                        <button
+                            type="submit"
+                            className="common-btn common-btn-primary"
+                            disabled={saving}
+                        >
+                            {saving ? "Creating..." : "Create Permission"}
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <Modal
+                isOpen={modalOpen}
+                title={modalTitle}
+                message={modalMessage}
+                type={modalType}
+                onClose={handleModalClose}
+            />
         </div>
-      </div>
-
-      <div className="common-card">
-        <h3>Permission Information</h3>
-
-        <form className="common-form" onSubmit={handleSubmit}>
-          <div className="common-form-group">
-            <label>Permission Name</label>
-            <input
-              type="text"
-              placeholder="Enter permission name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="common-form-group">
-            <label>Codename</label>
-            <input
-              type="text"
-              placeholder="Example: add_user"
-              value={codename}
-              onChange={(e) => setCodename(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="common-form-group common-full-width">
-            <label>Description</label>
-            <textarea
-              placeholder="Enter permission description"
-              rows={4}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-
-          {error && (
-            <p className="common-full-width">{error}</p>
-          )}
-
-          <div className="common-form-actions">
-            <Link
-              to="/permissions"
-              className="common-btn common-btn-secondary"
-            >
-              Cancel
-            </Link>
-
-            <button
-              type="submit"
-              className="common-btn common-btn-primary"
-              disabled={saving}
-            >
-              {saving ? "Creating..." : "Create Permission"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+    );
 }
 
 export default AddPermission;

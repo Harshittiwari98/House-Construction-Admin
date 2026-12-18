@@ -1,7 +1,16 @@
 
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
+
+type ModalType = "success" | "error" | "confirm";
+
+interface ModalState {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  type: ModalType;
+}
 
 function AddRole() {
   const navigate = useNavigate();
@@ -9,21 +18,53 @@ function AddRole() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const [modal, setModal] = useState<ModalState>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success",
+  });
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const shouldNavigate = modal.type === "success";
+
+    setModal((prev) => ({
+      ...prev,
+      isOpen: false,
+    }));
+
+    if (shouldNavigate) {
+      navigate("/roles");
+    }
+  };
+
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
 
     const accessToken = sessionStorage.getItem("accessToken");
 
     if (!accessToken) {
-      alert("Session expired. Please login again.");
-      navigate("/login");
+      navigate("/login", { replace: true });
       return;
     }
 
     setLoading(true);
-    setError("");
 
     try {
       const response = await fetch(
@@ -44,15 +85,27 @@ function AddRole() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(JSON.stringify(data));
+        showModal(
+          "Creation Failed",
+          JSON.stringify(data, null, 2),
+          "error"
+        );
         return;
       }
 
-      alert("Role created successfully!");
-      navigate("/roles");
+      showModal(
+        "Success",
+        "Role created successfully!",
+        "success"
+      );
     } catch (err) {
       console.error(err);
-      setError("Unable to connect to the backend server.");
+
+      showModal(
+        "Error",
+        "Unable to connect to the backend server.",
+        "error"
+      );
     } finally {
       setLoading(false);
     }
@@ -69,8 +122,6 @@ function AddRole() {
 
       <div className="common-card">
         <h3>Role Information</h3>
-
-        {error && <p>{error}</p>}
 
         <form className="common-form" onSubmit={handleSubmit}>
           <div className="common-form-group">
@@ -95,7 +146,10 @@ function AddRole() {
           </div>
 
           <div className="common-form-actions">
-            <Link to="/roles" className="common-btn common-btn-secondary">
+            <Link
+              to="/roles"
+              className="common-btn common-btn-secondary"
+            >
               Cancel
             </Link>
 
@@ -109,6 +163,14 @@ function AddRole() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

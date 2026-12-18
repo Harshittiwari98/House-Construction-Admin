@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Project {
   id: number;
@@ -18,6 +19,8 @@ interface Site {
   status: string;
 }
 
+type ModalType = "success" | "error";
+
 function EditSite() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -25,7 +28,13 @@ function EditSite() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success" as ModalType,
+  });
 
   const [formData, setFormData] = useState({
     site_name: "",
@@ -37,10 +46,43 @@ function EditSite() {
     status: "active",
   });
 
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const wasSuccess = modal.type === "success";
+
+    setModal((previous) => ({
+      ...previous,
+      isOpen: false,
+    }));
+
+    if (wasSuccess) {
+      navigate(`/sites/view/${id}`, { replace: true });
+    }
+  };
+
+  // Fetch site and project information
   useEffect(() => {
     const fetchSite = async () => {
+      const token = sessionStorage.getItem("accessToken");
+
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
       try {
-        const token = sessionStorage.getItem("accessToken");
         const headers = {
           Authorization: `Bearer ${token}`,
         };
@@ -69,8 +111,14 @@ function EditSite() {
           status: siteData.status,
         });
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        console.error(err);
+
+        showModal(
+          "Loading Failed",
+          err instanceof Error
+            ? err.message
+            : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -78,10 +126,12 @@ function EditSite() {
     };
 
     fetchSite();
-  }, [id]);
+  }, [id, navigate]);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
   ) => {
     setFormData({
       ...formData,
@@ -89,14 +139,20 @@ function EditSite() {
     });
   };
 
+  // Update site
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
+
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const token = sessionStorage.getItem("accessToken");
-
       const response = await fetch(
         `http://127.0.0.1:8000/api/sites/${id}/`,
         {
@@ -112,17 +168,32 @@ function EditSite() {
         }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(JSON.stringify(data));
+        const errorMessage = data
+          ? typeof data === "string"
+            ? data
+            : JSON.stringify(data)
+          : "Failed to update site.";
+
+        throw new Error(errorMessage);
       }
 
-      alert("Site updated successfully!");
-      navigate(`/sites/view/${id}`);
+      showModal(
+        "Success",
+        "Site updated successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
+      console.error(err);
+
+      showModal(
+        "Update Failed",
+        err instanceof Error
+          ? err.message
+          : "Something went wrong.",
+        "error"
       );
     } finally {
       setSubmitting(false);
@@ -130,7 +201,21 @@ function EditSite() {
   };
 
   if (loading) {
-    return <div className="common-page">Loading site information...</div>;
+    return (
+      <>
+        <div className="common-page">
+          Loading site information...
+        </div>
+
+        <Modal
+          isOpen={modal.isOpen}
+          title={modal.title}
+          message={modal.message}
+          type={modal.type}
+          onClose={closeModal}
+        />
+      </>
+    );
   }
 
   return (
@@ -144,8 +229,6 @@ function EditSite() {
 
       <div className="common-card">
         <h3>Site Information</h3>
-
-        {error && <p className="error-message">{error}</p>}
 
         <form className="common-form" onSubmit={handleSubmit}>
           <div className="common-form-group">
@@ -168,6 +251,7 @@ function EditSite() {
               required
             >
               <option value="">Select project</option>
+
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.project_name}
@@ -250,6 +334,14 @@ function EditSite() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

@@ -1,188 +1,238 @@
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Permission {
-  id: number;
-  name: string;
-  codename: string;
-  description: string | null;
+    id: number;
+    name: string;
+    codename: string;
+    description: string | null;
 }
 
 function EditPermission() {
-  const { id } = useParams();
-  const navigate = useNavigate();
+    const { id } = useParams();
+    const navigate = useNavigate();
 
-  const [name, setName] = useState("");
-  const [codename, setCodename] = useState("");
-  const [description, setDescription] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+    const [name, setName] = useState("");
+    const [codename, setCodename] = useState("");
+    const [description, setDescription] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const fetchPermission = async () => {
-      const accessToken = sessionStorage.getItem("accessToken");
+    const [modalOpen, setModalOpen] = useState(false);
+    const [modalTitle, setModalTitle] = useState("");
+    const [modalMessage, setModalMessage] = useState("");
+    const [modalType, setModalType] = useState<"success" | "error">("error");
 
-      if (!accessToken) {
-        setError("Session expired. Please login again.");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/permissions/${id}/`,
-          {
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-            },
-          }
-        );
-
-        const data: Permission = await response.json();
-
-        if (!response.ok) {
-          throw new Error("Unable to fetch permission.");
-        }
-
-        setName(data.name);
-        setCodename(data.codename);
-        setDescription(data.description || "");
-      } catch (err) {
-        console.error(err);
-        setError("Unable to load permission details.");
-      } finally {
-        setLoading(false);
-      }
+    const showModal = (
+        title: string,
+        message: string,
+        type: "success" | "error"
+    ) => {
+        setModalTitle(title);
+        setModalMessage(message);
+        setModalType(type);
+        setModalOpen(true);
     };
 
-    fetchPermission();
-  }, [id]);
+    useEffect(() => {
+        const fetchPermission = async () => {
+            const accessToken = sessionStorage.getItem("accessToken");
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+            if (!accessToken) {
+                navigate("/login", { replace: true });
+                setLoading(false);
+                return;
+            }
 
-    const accessToken = sessionStorage.getItem("accessToken");
+            try {
+                const response = await fetch(
+                    `http://127.0.0.1:8000/api/permissions/${id}/`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${accessToken}`,
+                        },
+                    }
+                );
 
-    if (!accessToken) {
-      setError("Session expired. Please login again.");
-      return;
-    }
+                if (!response.ok) {
+                    throw new Error("Unable to fetch permission.");
+                }
 
-    setSaving(true);
-    setError("");
+                const data: Permission = await response.json();
 
-    try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/permissions/${id}/`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            name,
-            codename,
-            description,
-          }),
+                setName(data.name);
+                setCodename(data.codename);
+                setDescription(data.description || "");
+            } catch (err) {
+                showModal(
+                    "Loading Failed",
+                    err instanceof Error
+                        ? err.message
+                        : "Unable to load permission details.",
+                    "error"
+                );
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchPermission();
+    }, [id, navigate]);
+
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+
+        const accessToken = sessionStorage.getItem("accessToken");
+
+        if (!accessToken) {
+            navigate("/login", { replace: true });
+            return;
         }
-      );
 
-      const data = await response.json();
+        setSaving(true);
 
-      if (!response.ok) {
-        throw new Error(
-          data.codename?.[0] ||
-          data.name?.[0] ||
-          data.detail ||
-          "Unable to update permission."
+        try {
+            const response = await fetch(
+                `http://127.0.0.1:8000/api/permissions/${id}/`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    body: JSON.stringify({
+                        name,
+                        codename,
+                        description,
+                    }),
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.codename?.[0] ||
+                    data.name?.[0] ||
+                    data.detail ||
+                    "Unable to update permission."
+                );
+            }
+
+            showModal(
+                "Success",
+                "Permission updated successfully!",
+                "success"
+            );
+        } catch (err) {
+            showModal(
+                "Update Failed",
+                err instanceof Error
+                    ? err.message
+                    : "Unable to connect to the backend server.",
+                "error"
+            );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleModalClose = () => {
+        setModalOpen(false);
+
+        if (modalType === "success") {
+            navigate("/permissions", { replace: true });
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="common-page">
+                Loading permission...
+                <Modal
+                    isOpen={modalOpen}
+                    title={modalTitle}
+                    message={modalMessage}
+                    type={modalType}
+                    onClose={handleModalClose}
+                />
+            </div>
         );
-      }
-
-      alert("Permission updated successfully!");
-      navigate("/permissions");
-    } catch (err) {
-      console.error(err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to connect to the backend server."
-      );
-    } finally {
-      setSaving(false);
     }
-  };
 
-  if (loading) {
-    return <div className="common-page">Loading permission...</div>;
-  }
+    return (
+        <div className="common-page">
+            <div className="common-header">
+                <div>
+                    <h2>Edit Permission</h2>
+                    <p>Update system permission information</p>
+                </div>
+            </div>
 
-  return (
-    <div className="common-page">
-      <div className="common-header">
-        <div>
-          <h2>Edit Permission</h2>
-          <p>Update system permission information</p>
+            <div className="common-card">
+                <h3>Permission Information</h3>
+
+                <form className="common-form" onSubmit={handleSubmit}>
+                    <div className="common-form-group">
+                        <label>Permission Name</label>
+                        <input
+                            type="text"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <div className="common-form-group">
+                        <label>Codename</label>
+                        <input
+                            type="text"
+                            value={codename}
+                            onChange={(e) => setCodename(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <div className="common-form-group common-full-width">
+                        <label>Description</label>
+                        <textarea
+                            rows={4}
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="common-form-actions">
+                        <Link
+                            to="/permissions"
+                            className="common-btn common-btn-secondary"
+                        >
+                            Cancel
+                        </Link>
+
+                        <button
+                            type="submit"
+                            className="common-btn common-btn-primary"
+                            disabled={saving}
+                        >
+                            {saving ? "Updating..." : "Update Permission"}
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <Modal
+                isOpen={modalOpen}
+                title={modalTitle}
+                message={modalMessage}
+                type={modalType}
+                onClose={handleModalClose}
+            />
         </div>
-      </div>
-
-      <div className="common-card">
-        <h3>Permission Information</h3>
-
-        {error && <p>{error}</p>}
-
-        <form className="common-form" onSubmit={handleSubmit}>
-          <div className="common-form-group">
-            <label>Permission Name</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="common-form-group">
-            <label>Codename</label>
-            <input
-              type="text"
-              value={codename}
-              onChange={(e) => setCodename(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="common-form-group common-full-width">
-            <label>Description</label>
-            <textarea
-              rows={4}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-
-          <div className="common-form-actions">
-            <Link
-              to="/permissions"
-              className="common-btn common-btn-secondary"
-            >
-              Cancel
-            </Link>
-
-            <button
-              type="submit"
-              className="common-btn common-btn-primary"
-              disabled={saving}
-            >
-              {saving ? "Updating..." : "Update Permission"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+    );
 }
 
 export default EditPermission;

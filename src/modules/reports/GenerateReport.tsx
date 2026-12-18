@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import type { FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Project {
     id: number;
@@ -18,6 +20,9 @@ interface ReportHistory {
 }
 
 function GenerateReport() {
+    const navigate = useNavigate();
+    const token = sessionStorage.getItem("accessToken");
+
     const [projects, setProjects] = useState<Project[]>([]);
     const [reportName, setReportName] = useState("");
     const [reportType, setReportType] = useState("");
@@ -28,18 +33,54 @@ function GenerateReport() {
 
     const [loading, setLoading] = useState(false);
     const [fetchingProjects, setFetchingProjects] = useState(true);
-    const [error, setError] = useState("");
 
     const [reports, setReports] = useState<ReportHistory[]>([]);
     const [fetchingReports, setFetchingReports] = useState(true);
-    const [historyError, setHistoryError] = useState("");
     const [downloadingId, setDownloadingId] = useState<number | null>(null);
     const [refreshHistory, setRefreshHistory] = useState(0);
 
-    const token = sessionStorage.getItem("accessToken");
+    const [modalOpen, setModalOpen] = useState(false);
+    const [modalTitle, setModalTitle] = useState("");
+    const [modalMessage, setModalMessage] = useState("");
+    const [modalType, setModalType] = useState<"success" | "error">("error");
+    const [navigateAfterModal, setNavigateAfterModal] = useState(false);
+
+    const showModal = (
+        title: string,
+        message: string,
+        type: "success" | "error",
+        navigateAfterClose = false
+    ) => {
+        setModalTitle(title);
+        setModalMessage(message);
+        setModalType(type);
+        setNavigateAfterModal(navigateAfterClose);
+        setModalOpen(true);
+    };
+
+    const closeModal = () => {
+        setModalOpen(false);
+
+        if (navigateAfterModal) {
+            setNavigateAfterModal(false);
+            navigate("/reports", { replace: true });
+        }
+    };
+
+    // Check authentication
+    useEffect(() => {
+        if (!token) {
+            navigate("/login", { replace: true });
+        }
+    }, [token, navigate]);
 
     // Fetch projects
     useEffect(() => {
+        if (!token) {
+            setFetchingProjects(false);
+            return;
+        }
+
         const fetchProjects = async () => {
             try {
                 const response = await fetch(
@@ -58,10 +99,12 @@ function GenerateReport() {
                 const data = await response.json();
                 setProjects(data);
             } catch (err) {
-                setError(
+                showModal(
+                    "Project Loading Failed",
                     err instanceof Error
                         ? err.message
-                        : "Something went wrong."
+                        : "Something went wrong while loading projects.",
+                    "error"
                 );
             } finally {
                 setFetchingProjects(false);
@@ -73,9 +116,13 @@ function GenerateReport() {
 
     // Fetch report history
     useEffect(() => {
+        if (!token) {
+            setFetchingReports(false);
+            return;
+        }
+
         const fetchReportHistory = async () => {
             setFetchingReports(true);
-            setHistoryError("");
 
             try {
                 const response = await fetch(
@@ -91,13 +138,15 @@ function GenerateReport() {
                     throw new Error("Failed to load report history.");
                 }
 
-                const data: ReportHistory[] = await response.json();
-                setReports(data);
+                const data = await response.json();
+                setReports(Array.isArray(data) ? data : data.results || []);
             } catch (err) {
-                setHistoryError(
+                showModal(
+                    "Report History Failed",
                     err instanceof Error
                         ? err.message
-                        : "Failed to load report history."
+                        : "Failed to load report history.",
+                    "error"
                 );
             } finally {
                 setFetchingReports(false);
@@ -109,18 +158,30 @@ function GenerateReport() {
 
     // Generate report
     const handleGenerateReport = async (
-        e: React.FormEvent<HTMLFormElement>
+        e: FormEvent<HTMLFormElement>
     ) => {
         e.preventDefault();
-        setError("");
 
         if (!reportName.trim() || !reportType) {
-            setError("Please enter report name and select report type.");
+            showModal(
+                "Validation Error",
+                "Please enter report name and select report type.",
+                "error"
+            );
             return;
         }
 
         if (startDate && endDate && startDate > endDate) {
-            setError("Start date cannot be later than end date.");
+            showModal(
+                "Validation Error",
+                "Start date cannot be later than end date.",
+                "error"
+            );
+            return;
+        }
+
+        if (!token) {
+            navigate("/login", { replace: true });
             return;
         }
 
@@ -152,7 +213,6 @@ function GenerateReport() {
             }
 
             const blob = await response.blob();
-
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement("a");
 
@@ -165,9 +225,6 @@ function GenerateReport() {
 
             window.URL.revokeObjectURL(url);
 
-            alert("Report generated and downloaded successfully!");
-
-            // Refresh history after generating a report
             setRefreshHistory((previous) => previous + 1);
 
             setReportName("");
@@ -177,11 +234,18 @@ function GenerateReport() {
             setEndDate("");
             setExportFormat("pdf");
 
+            showModal(
+                "Report Generated",
+                "Report generated and downloaded successfully!",
+                "success"
+            );
         } catch (err) {
-            setError(
+            showModal(
+                "Report Generation Failed",
                 err instanceof Error
                     ? err.message
-                    : "Failed to generate report."
+                    : "Failed to generate report.",
+                "error"
             );
         } finally {
             setLoading(false);
@@ -190,8 +254,12 @@ function GenerateReport() {
 
     // Download an existing report
     const handleDownloadReport = async (report: ReportHistory) => {
+        if (!token) {
+            navigate("/login", { replace: true });
+            return;
+        }
+
         setDownloadingId(report.id);
-        setHistoryError("");
 
         try {
             const response = await fetch(
@@ -225,12 +293,13 @@ function GenerateReport() {
             link.remove();
 
             window.URL.revokeObjectURL(url);
-
         } catch (err) {
-            setHistoryError(
+            showModal(
+                "Download Failed",
                 err instanceof Error
                     ? err.message
-                    : "Failed to download report."
+                    : "Failed to download report.",
+                "error"
             );
         } finally {
             setDownloadingId(null);
@@ -332,12 +401,6 @@ function GenerateReport() {
                         </select>
                     </div>
 
-                    {error && (
-                        <div className="common-full-width">
-                            <p style={{ color: "red" }}>{error}</p>
-                        </div>
-                    )}
-
                     <div className="common-form-actions common-full-width">
                         <Link
                             to="/reports"
@@ -372,12 +435,6 @@ function GenerateReport() {
                         Refresh
                     </button>
                 </div>
-
-                {historyError && (
-                    <p style={{ color: "red", padding: "12px" }}>
-                        {historyError}
-                    </p>
-                )}
 
                 {fetchingReports ? (
                     <p>Loading report history...</p>
@@ -456,6 +513,14 @@ function GenerateReport() {
                     </div>
                 )}
             </div>
+
+            <Modal
+                isOpen={modalOpen}
+                title={modalTitle}
+                message={modalMessage}
+                type={modalType}
+                onClose={closeModal}
+            />
         </div>
     );
 }

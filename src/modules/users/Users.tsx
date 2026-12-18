@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface User {
   id: number;
@@ -22,6 +23,16 @@ interface Assignment {
   assigned_at: string;
 }
 
+type ModalType = "success" | "error" | "confirm";
+
+interface ModalState {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  type: ModalType;
+  onConfirm?: () => void;
+}
+
 function Users() {
   const navigate = useNavigate();
 
@@ -31,14 +42,51 @@ function Users() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const usersPerPage = 10;
+
+  // Modal state
+  const [modal, setModal] = useState<ModalState>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success",
+  });
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType,
+    onConfirm?: () => void
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+      onConfirm,
+    });
+  };
+
+  const closeModal = () => {
+    setModal((previous) => ({
+      ...previous,
+      isOpen: false,
+      onConfirm: undefined,
+    }));
+  };
+
   // Fetch users and site assignments
   useEffect(() => {
     const fetchUsers = async () => {
       const accessToken = sessionStorage.getItem("accessToken");
 
       if (!accessToken) {
-        setError("Session expired. Please login again.");
+        const message = "Session expired. Please login again.";
+        setError(message);
         setLoading(false);
+        showModal("Error", message, "error");
         navigate("/login");
         return;
       }
@@ -71,14 +119,20 @@ function Users() {
         const counts: Record<number, number> = {};
 
         assignments.forEach((assignment) => {
-          counts[assignment.user] = (counts[assignment.user] || 0) + 1;
+          counts[assignment.user] =
+            (counts[assignment.user] || 0) + 1;
         });
 
         setUsers(userData);
         setSiteCounts(counts);
       } catch (err) {
         console.error("Error fetching users:", err);
-        setError("Unable to load users. Please check the backend server.");
+
+        const message =
+          "Unable to load users. Please check the backend server.";
+
+        setError(message);
+        showModal("Error", message, "error");
       } finally {
         setLoading(false);
       }
@@ -87,20 +141,14 @@ function Users() {
     fetchUsers();
   }, [navigate]);
 
-  // Delete user
-  const handleDelete = async (userId: number) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this user?"
-    );
-
-    if (!confirmDelete) {
-      return;
-    }
-
+  // Delete user after confirmation
+  const deleteUser = async (userId: number) => {
     const accessToken = sessionStorage.getItem("accessToken");
 
     if (!accessToken) {
-      alert("Session expired. Please login again.");
+      const message = "Session expired. Please login again.";
+
+      showModal("Error", message, "error");
       navigate("/login");
       return;
     }
@@ -130,11 +178,34 @@ function Users() {
         return updatedCounts;
       });
 
-      alert("User deleted successfully!");
+      showModal(
+        "Success",
+        "User deleted successfully!",
+        "success"
+      );
     } catch (err) {
       console.error("Delete error:", err);
-      alert("Unable to delete user. Please try again.");
+
+      showModal(
+        "Error",
+        err instanceof Error
+          ? err.message
+          : "Unable to delete user. Please try again.",
+        "error"
+      );
     }
+  };
+
+  // Open delete confirmation modal
+  const handleDelete = (userId: number) => {
+    showModal(
+      "Confirm Delete",
+      "Are you sure you want to delete this user?",
+      "confirm",
+      () => {
+        void deleteUser(userId);
+      }
+    );
   };
 
   // Search and filter users
@@ -149,6 +220,34 @@ function Users() {
       (user.role || "").toLowerCase().includes(searchText)
     );
   });
+
+  // Reset to first page whenever search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  // Calculate pagination
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredUsers.length / usersPerPage)
+  );
+
+  // Keep current page valid after deleting users
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * usersPerPage;
+  const endIndex = startIndex + usersPerPage;
+
+  const currentUsers = filteredUsers.slice(startIndex, endIndex);
+
+  const pageNumbers = Array.from(
+    { length: totalPages },
+    (_, index) => index + 1
+  );
 
   return (
     <div className="common-page">
@@ -205,7 +304,7 @@ function Users() {
                   <td colSpan={9}>No users found.</td>
                 </tr>
               ) : (
-                filteredUsers.map((user) => (
+                currentUsers.map((user) => (
                   <tr key={user.id}>
                     <td>{user.id}</td>
                     <td>{user.name || "-"}</td>
@@ -214,7 +313,6 @@ function Users() {
                     <td>{user.phone_number || "-"}</td>
                     <td>{user.role || "-"}</td>
 
-                    {/* Numeric assigned site count */}
                     <td>{siteCounts[user.id] || 0}</td>
 
                     <td>
@@ -260,7 +358,65 @@ function Users() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        {!loading && !error && filteredUsers.length > 0 && (
+          <div className="pagination-container">
+            <p className="pagination-info">
+              Showing {startIndex + 1} to{" "}
+              {Math.min(endIndex, filteredUsers.length)} of{" "}
+              {filteredUsers.length} users
+            </p>
+
+            <div className="pagination-buttons">
+              <button
+                type="button"
+                className="pagination-btn"
+                disabled={currentPage === 1}
+                onClick={() =>
+                  setCurrentPage((previous) => previous - 1)
+                }
+              >
+                Previous
+              </button>
+
+              {pageNumbers.map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  className={`pagination-btn ${
+                    currentPage === page ? "pagination-active" : ""
+                  }`}
+                  onClick={() => setCurrentPage(page)}
+                >
+                  {page}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="pagination-btn"
+                disabled={currentPage === totalPages}
+                onClick={() =>
+                  setCurrentPage((previous) => previous + 1)
+                }
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Reusable Modal */}
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+        onConfirm={modal.onConfirm}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Vendor {
   id: number;
@@ -20,19 +21,50 @@ interface Vendor {
 function Vendors() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const vendorsPerPage = 10;
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState<
+    "success" | "error" | "confirm"
+  >("error");
+
+  const [selectedVendorId, setSelectedVendorId] = useState<number | null>(
+    null
+  );
+  const [deleting, setDeleting] = useState(false);
+
+  const navigate = useNavigate();
 
   const storedUser = sessionStorage.getItem("user");
   const currentUser = storedUser ? JSON.parse(storedUser) : null;
-
   const isAdmin = currentUser?.role?.toLowerCase() === "admin";
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: "success" | "error" | "confirm"
+  ) => {
+    setModalTitle(title);
+    setModalMessage(message);
+    setModalType(type);
+    setModalOpen(true);
+  };
 
   useEffect(() => {
     const fetchVendors = async () => {
-      try {
-        const token = sessionStorage.getItem("accessToken");
+      const token = sessionStorage.getItem("accessToken");
 
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      try {
         const response = await fetch(
           "http://127.0.0.1:8000/api/vendors/",
           {
@@ -47,11 +79,13 @@ function Vendors() {
           throw new Error("Failed to fetch vendor data.");
         }
 
-        const data: Vendor[] = await response.json();
-        setVendors(data);
+        const data = await response.json();
+        setVendors(Array.isArray(data) ? data : data.results || []);
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        showModal(
+          "Error",
+          err instanceof Error ? err.message : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -59,20 +93,33 @@ function Vendors() {
     };
 
     fetchVendors();
-  }, []);
+  }, [navigate]);
 
-  const handleDelete = async (vendorId: number) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this vendor?"
+  const handleDelete = (vendorId: number) => {
+    setSelectedVendorId(vendorId);
+
+    showModal(
+      "Confirm Delete",
+      "Are you sure you want to delete this vendor?",
+      "confirm"
     );
+  };
 
-    if (!confirmDelete) return;
+  const confirmDelete = async () => {
+    if (selectedVendorId === null) return;
+
+    setDeleting(true);
 
     try {
       const token = sessionStorage.getItem("accessToken");
 
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
       const response = await fetch(
-        `http://127.0.0.1:8000/api/vendors/${vendorId}/`,
+        `http://127.0.0.1:8000/api/vendors/${selectedVendorId}/`,
         {
           method: "DELETE",
           headers: {
@@ -86,15 +133,37 @@ function Vendors() {
       }
 
       setVendors((previous) =>
-        previous.filter((vendor) => vendor.id !== vendorId)
+        previous.filter((vendor) => vendor.id !== selectedVendorId)
       );
 
-      alert("Vendor deleted successfully!");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
+      setSelectedVendorId(null);
+
+      showModal(
+        "Success",
+        "Vendor deleted successfully!",
+        "success"
       );
+    } catch (err) {
+      setSelectedVendorId(null);
+
+      showModal(
+        "Error",
+        err instanceof Error ? err.message : "Something went wrong.",
+        "error"
+      );
+    } finally {
+      setDeleting(false);
     }
+  };
+
+  const handleModalClose = () => {
+    setModalOpen(false);
+    setSelectedVendorId(null);
+  };
+
+  const handleModalConfirm = () => {
+    setModalOpen(false);
+    confirmDelete();
   };
 
   const filteredVendors = vendors.filter((vendor) =>
@@ -108,6 +177,31 @@ function Vendors() {
       .join(" ")
       .toLowerCase()
       .includes(search.toLowerCase())
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredVendors.length / vendorsPerPage)
+  );
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * vendorsPerPage;
+  const endIndex = startIndex + vendorsPerPage;
+
+  const currentVendors = filteredVendors.slice(startIndex, endIndex);
+
+  const pageNumbers = Array.from(
+    { length: totalPages },
+    (_, index) => index + 1
   );
 
   return (
@@ -125,10 +219,7 @@ function Vendors() {
           <p>View all registered vendors</p>
         </div>
 
-        <Link
-          to="/vendors/add"
-          className="common-btn common-btn-primary"
-        >
+        <Link to="/vendors/add" className="common-btn common-btn-primary">
           + Add Vendor
         </Link>
       </div>
@@ -147,86 +238,134 @@ function Vendors() {
 
         {loading && <p>Loading vendors...</p>}
 
-        {error && <p>{error}</p>}
-
-        {!loading && !error && (
-          <div className="common-table-wrapper">
-            <table className="common-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Vendor Name</th>
-                  <th>Contact Person</th>
-                  <th>Mobile</th>
-                  <th>Email</th>
-                  <th>Category</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {filteredVendors.length > 0 ? (
-                  filteredVendors.map((vendor) => (
-                    <tr key={vendor.id}>
-                      <td>{vendor.id}</td>
-                      <td>{vendor.vendor_name}</td>
-                      <td>{vendor.contact_person}</td>
-                      <td>{vendor.mobile_number || "-"}</td>
-                      <td>{vendor.email || "-"}</td>
-                      <td>{vendor.category}</td>
-
-                      <td>
-                        <span
-                          className={`common-status ${
-                            vendor.status === "active"
-                              ? "common-status-active"
-                              : "common-status-inactive"
-                          }`}
-                        >
-                          {vendor.status}
-                        </span>
-                      </td>
-
-                      <td>
-                        <div className="common-actions">
-                          <Link
-                            to={`/vendors/view/${vendor.id}`}
-                            className="common-btn common-btn-secondary"
-                          >
-                            View
-                          </Link>
-
-                          <Link
-                            to={`/vendors/edit/${vendor.id}`}
-                            className="common-btn common-btn-primary"
-                          >
-                            Edit
-                          </Link>
-
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              className="common-btn common-btn-danger"
-                              onClick={() => handleDelete(vendor.id)}
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
+        {!loading && (
+          <>
+            <div className="common-table-wrapper">
+              <table className="common-table">
+                <thead>
                   <tr>
-                    <td colSpan={8}>No vendors found.</td>
+                    <th>ID</th>
+                    <th>Vendor Name</th>
+                    <th>Contact Person</th>
+                    <th>Mobile</th>
+                    <th>Email</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+
+                <tbody>
+                  {currentVendors.length > 0 ? (
+                    currentVendors.map((vendor) => (
+                      <tr key={vendor.id}>
+                        <td>{vendor.id}</td>
+                        <td>{vendor.vendor_name}</td>
+                        <td>{vendor.contact_person}</td>
+                        <td>{vendor.mobile_number || "-"}</td>
+                        <td>{vendor.email || "-"}</td>
+                        <td>{vendor.category}</td>
+
+                        <td>
+                          <span
+                            className={`common-status ${
+                              vendor.status === "active"
+                                ? "common-status-active"
+                                : "common-status-inactive"
+                            }`}
+                          >
+                            {vendor.status}
+                          </span>
+                        </td>
+
+                        <td>
+                          <div className="common-actions">
+                            <Link
+                              to={`/vendors/view/${vendor.id}`}
+                              className="common-btn common-btn-secondary"
+                            >
+                              View
+                            </Link>
+
+                            <Link
+                              to={`/vendors/edit/${vendor.id}`}
+                              className="common-btn common-btn-primary"
+                            >
+                              Edit
+                            </Link>
+
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                className="common-btn common-btn-danger"
+                                onClick={() => handleDelete(vendor.id)}
+                                disabled={deleting}
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={8}>No vendors found.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="pagination-container">
+              <div className="pagination-info">
+                Showing {filteredVendors.length === 0 ? 0 : startIndex + 1} to{" "}
+                {Math.min(endIndex, filteredVendors.length)} of{" "}
+                {filteredVendors.length} vendors
+              </div>
+
+              <div className="pagination-buttons">
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </button>
+
+                {pageNumbers.map((page) => (
+                  <button
+                    key={page}
+                    className={`pagination-btn ${
+                      currentPage === page ? "pagination-active" : ""
+                    }`}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
+
+      <Modal
+        isOpen={modalOpen}
+        title={modalTitle}
+        message={modalMessage}
+        type={modalType}
+        onClose={handleModalClose}
+        onConfirm={handleModalConfirm}
+      />
     </div>
   );
 }

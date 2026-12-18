@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 function AddVendor() {
   const navigate = useNavigate();
@@ -20,7 +21,22 @@ function AddVendor() {
   });
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState<"success" | "error">("error");
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: "success" | "error"
+  ) => {
+    setModalTitle(title);
+    setModalMessage(message);
+    setModalType(type);
+    setModalOpen(true);
+  };
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -35,12 +51,17 @@ function AddVendor() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
     setLoading(true);
-    setError("");
 
     try {
-      const token = sessionStorage.getItem("accessToken");
-
       const response = await fetch(
         "http://127.0.0.1:8000/api/vendors/",
         {
@@ -56,17 +77,36 @@ function AddVendor() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(JSON.stringify(data));
+        throw new Error(
+          typeof data === "object"
+            ? Object.entries(data)
+                .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+                .join("\n")
+            : "Failed to create vendor."
+        );
       }
 
-      alert("Vendor created successfully!");
-      navigate("/vendors");
+      showModal(
+        "Success",
+        "Vendor created successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create vendor."
+      showModal(
+        "Error",
+        err instanceof Error ? err.message : "Failed to create vendor.",
+        "error"
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleModalClose = () => {
+    setModalOpen(false);
+
+    if (modalType === "success") {
+      navigate("/vendors");
     }
   };
 
@@ -125,7 +165,7 @@ function AddVendor() {
               name="mobile_number"
               placeholder="Enter mobile number"
               value={formData.mobile_number}
-            onChange={handleChange}
+              onChange={handleChange}
             />
           </div>
 
@@ -208,8 +248,6 @@ function AddVendor() {
             </select>
           </div>
 
-          {error && <p style={{ color: "red" }}>{error}</p>}
-
           <div className="common-form-actions">
             <Link
               to="/vendors"
@@ -228,6 +266,14 @@ function AddVendor() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modalOpen}
+        title={modalTitle}
+        message={modalMessage}
+        type={modalType}
+        onClose={handleModalClose}
+      />
     </div>
   );
 }

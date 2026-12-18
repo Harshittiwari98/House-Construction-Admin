@@ -1,5 +1,4 @@
 
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/login.css";
@@ -46,12 +45,18 @@ function Login() {
         throw new Error(errorMessage);
       }
 
+      // Store authentication details
       sessionStorage.setItem("isLoggedIn", "true");
       sessionStorage.setItem("accessToken", data.tokens.access);
       sessionStorage.setItem("refreshToken", data.tokens.refresh);
       sessionStorage.setItem("user", JSON.stringify(data.user));
 
-      navigate("/");
+      // Redirect to Dashboard and replace Login history
+      navigate("/", { replace: false });
+
+      // Add Dashboard as the current application history entry
+      window.history.pushState(null, "", "/");
+
     } catch (err) {
       setError(
         err instanceof Error
@@ -108,4 +113,3 @@ function Login() {
 }
 
 export default Login;
-

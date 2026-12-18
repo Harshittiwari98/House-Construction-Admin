@@ -1,6 +1,16 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
+
+type ModalType = "success" | "error" | "confirm";
+
+interface ModalState {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  type: ModalType;
+}
 
 function EditRole() {
   const { id } = useParams();
@@ -10,14 +20,46 @@ function EditRole() {
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modal, setModal] = useState<ModalState>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success",
+  });
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+    });
+  };
+
+  const closeModal = () => {
+    const shouldNavigate = modal.type === "success";
+
+    setModal((prev) => ({
+      ...prev,
+      isOpen: false,
+    }));
+
+    if (shouldNavigate) {
+      navigate("/roles");
+    }
+  };
 
   useEffect(() => {
     const fetchRole = async () => {
       const accessToken = sessionStorage.getItem("accessToken");
 
       if (!accessToken) {
-        navigate("/login");
+        navigate("/login", { replace: true });
         return;
       }
 
@@ -41,7 +83,12 @@ function EditRole() {
         setDescription(data.description || "");
       } catch (err) {
         console.error(err);
-        setError("Unable to load role details.");
+
+        showModal(
+          "Loading Failed",
+          "Unable to load role details. Please try again.",
+          "error"
+        );
       } finally {
         setLoading(false);
       }
@@ -50,18 +97,19 @@ function EditRole() {
     fetchRole();
   }, [id, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
 
     const accessToken = sessionStorage.getItem("accessToken");
 
     if (!accessToken) {
-      navigate("/login");
+      navigate("/login", { replace: true });
       return;
     }
 
     setSaving(true);
-    setError("");
 
     try {
       const response = await fetch(
@@ -82,15 +130,27 @@ function EditRole() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(JSON.stringify(data));
+        showModal(
+          "Update Failed",
+          JSON.stringify(data, null, 2),
+          "error"
+        );
         return;
       }
 
-      alert("Role updated successfully!");
-      navigate("/roles");
+      showModal(
+        "Success",
+        "Role updated successfully!",
+        "success"
+      );
     } catch (err) {
       console.error(err);
-      setError("Unable to connect to the backend server.");
+
+      showModal(
+        "Error",
+        "Unable to connect to the backend server.",
+        "error"
+      );
     } finally {
       setSaving(false);
     }
@@ -111,8 +171,6 @@ function EditRole() {
 
       <div className="common-card">
         <h3>Role Information</h3>
-
-        {error && <p>{error}</p>}
 
         <form className="common-form" onSubmit={handleSubmit}>
           <div className="common-form-group">
@@ -135,7 +193,10 @@ function EditRole() {
           </div>
 
           <div className="common-form-actions">
-            <Link to="/roles" className="common-btn common-btn-secondary">
+            <Link
+              to="/roles"
+              className="common-btn common-btn-secondary"
+            >
               Cancel
             </Link>
 
@@ -149,6 +210,14 @@ function EditRole() {
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

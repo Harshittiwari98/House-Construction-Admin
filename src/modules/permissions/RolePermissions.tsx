@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Role {
     id: number;
@@ -21,6 +23,9 @@ interface RolePermission {
 }
 
 function RolePermissions() {
+    const navigate = useNavigate();
+    const accessToken = sessionStorage.getItem("accessToken");
+
     const [roles, setRoles] = useState<Role[]>([]);
     const [permissions, setPermissions] = useState<Permission[]>([]);
     const [assignments, setAssignments] = useState<RolePermission[]>([]);
@@ -30,13 +35,30 @@ function RolePermissions() {
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState("");
+    const [removingId, setRemovingId] = useState<number | null>(null);
 
-    const accessToken = sessionStorage.getItem("accessToken");
+    const [modalOpen, setModalOpen] = useState(false);
+    const [modalTitle, setModalTitle] = useState("");
+    const [modalMessage, setModalMessage] = useState("");
+    const [modalType, setModalType] = useState<"success" | "error" | "confirm">("error");
+
+    const [selectedAssignment, setSelectedAssignment] =
+        useState<RolePermission | null>(null);
+
+    const showModal = (
+        title: string,
+        message: string,
+        type: "success" | "error" | "confirm"
+    ) => {
+        setModalTitle(title);
+        setModalMessage(message);
+        setModalType(type);
+        setModalOpen(true);
+    };
 
     const fetchData = async () => {
         if (!accessToken) {
-            setError("Session expired. Please login again.");
+            navigate("/login", { replace: true });
             setLoading(false);
             return;
         }
@@ -46,14 +68,17 @@ function RolePermissions() {
                 Authorization: `Bearer ${accessToken}`,
             };
 
-            const [roleResponse, permissionResponse, assignmentResponse] =
-                await Promise.all([
-                    fetch("http://127.0.0.1:8000/api/roles/", { headers }),
-                    fetch("http://127.0.0.1:8000/api/permissions/", { headers }),
-                    fetch("http://127.0.0.1:8000/api/permissions/assignments/", {
-                        headers,
-                    }),
-                ]);
+            const [
+                roleResponse,
+                permissionResponse,
+                assignmentResponse,
+            ] = await Promise.all([
+                fetch("http://127.0.0.1:8000/api/roles/", { headers }),
+                fetch("http://127.0.0.1:8000/api/permissions/", { headers }),
+                fetch("http://127.0.0.1:8000/api/permissions/assignments/", {
+                    headers,
+                }),
+            ]);
 
             if (
                 !roleResponse.ok ||
@@ -63,27 +88,43 @@ function RolePermissions() {
                 throw new Error("Unable to fetch role-permission data.");
             }
 
-            const roleData = await roleResponse.json();
-            const permissionData = await permissionResponse.json();
-            const assignmentData = await assignmentResponse.json();
+            const roleResult = await roleResponse.json();
+            const permissionResult = await permissionResponse.json();
+            const assignmentResult = await assignmentResponse.json();
+
+            const roleData = Array.isArray(roleResult)
+                ? roleResult
+                : roleResult.results || [];
+
+            const permissionData = Array.isArray(permissionResult)
+                ? permissionResult
+                : permissionResult.results || [];
+
+            const assignmentData = Array.isArray(assignmentResult)
+                ? assignmentResult
+                : assignmentResult.results || [];
 
             setRoles(
                 roleData.filter(
                     (role: Role) => role.name.toLowerCase() !== "admin"
                 )
             );
+
             setPermissions(permissionData);
             setAssignments(assignmentData);
 
             if (roleData.length > 0) {
-                setSelectedRole((current) => current || String(roleData[0].id));
+                setSelectedRole((current) =>
+                    current || String(roleData[0].id)
+                );
             }
         } catch (err) {
-            console.error(err);
-            setError(
+            showModal(
+                "Loading Failed",
                 err instanceof Error
                     ? err.message
-                    : "Unable to connect to the backend server."
+                    : "Unable to connect to the backend server.",
+                "error"
             );
         } finally {
             setLoading(false);
@@ -107,17 +148,20 @@ function RolePermissions() {
 
     const handleAssign = async () => {
         if (!selectedRole || !selectedPermission) {
-            setError("Please select a role and permission.");
+            showModal(
+                "Validation Error",
+                "Please select a role and permission.",
+                "error"
+            );
             return;
         }
 
         if (!accessToken) {
-            setError("Session expired. Please login again.");
+            navigate("/login", { replace: true });
             return;
         }
 
         setSaving(true);
-        setError("");
 
         try {
             const response = await fetch(
@@ -147,32 +191,42 @@ function RolePermissions() {
 
             setAssignments((previous) => [...previous, data]);
             setSelectedPermission("");
-            alert("Permission assigned successfully!");
+
+            showModal(
+                "Success",
+                "Permission assigned successfully!",
+                "success"
+            );
         } catch (err) {
-            console.error(err);
-            setError(
+            showModal(
+                "Assignment Failed",
                 err instanceof Error
                     ? err.message
-                    : "Unable to assign permission."
+                    : "Unable to assign permission.",
+                "error"
             );
         } finally {
             setSaving(false);
         }
     };
 
-    const handleRemove = async (assignment: RolePermission) => {
-        const confirmed = window.confirm(
-            `Remove "${assignment.permission_name}" from "${assignment.role_name}"?`
+    const handleRemove = (assignment: RolePermission) => {
+        setSelectedAssignment(assignment);
+
+        showModal(
+            "Confirm Removal",
+            `Remove "${assignment.permission_name}" from "${assignment.role_name}"?`,
+            "confirm"
         );
+    };
 
-        if (!confirmed) return;
-
+    const confirmRemove = async (assignment: RolePermission) => {
         if (!accessToken) {
-            setError("Session expired. Please login again.");
+            navigate("/login", { replace: true });
             return;
         }
 
-        setError("");
+        setRemovingId(assignment.id);
 
         try {
             const response = await fetch(
@@ -193,19 +247,54 @@ function RolePermissions() {
                 previous.filter((item) => item.id !== assignment.id)
             );
 
-            alert("Permission removed successfully!");
+            showModal(
+                "Success",
+                "Permission removed successfully!",
+                "success"
+            );
         } catch (err) {
-            console.error(err);
-            setError(
+            showModal(
+                "Removal Failed",
                 err instanceof Error
                     ? err.message
-                    : "Unable to remove permission."
+                    : "Unable to remove permission.",
+                "error"
             );
+        } finally {
+            setRemovingId(null);
         }
     };
 
+    const handleModalConfirm = () => {
+        const assignment = selectedAssignment;
+
+        setSelectedAssignment(null);
+
+        if (assignment) {
+            void confirmRemove(assignment);
+        }
+    };
+
+    const handleModalClose = () => {
+        setModalOpen(false);
+        setSelectedAssignment(null);
+    };
+
     if (loading) {
-        return <div className="common-page"><p>Loading role permissions...</p></div>;
+        return (
+            <div className="common-page">
+                <p>Loading role permissions...</p>
+
+                <Modal
+                    isOpen={modalOpen}
+                    title={modalTitle}
+                    message={modalMessage}
+                    type={modalType}
+                    onClose={handleModalClose}
+                    onConfirm={handleModalConfirm}
+                />
+            </div>
+        );
     }
 
     return (
@@ -216,8 +305,6 @@ function RolePermissions() {
                     <p>Manage permissions assigned to different roles</p>
                 </div>
             </div>
-
-            {error && <p>{error}</p>}
 
             <div className="common-card">
                 <div className="common-section-header">
@@ -231,6 +318,7 @@ function RolePermissions() {
                         onChange={(e) => setSelectedRole(e.target.value)}
                     >
                         <option value="">Select Role</option>
+
                         {roles.map((role) => (
                             <option key={role.id} value={role.id}>
                                 {role.name}
@@ -243,11 +331,17 @@ function RolePermissions() {
                     <label>Select Permission</label>
                     <select
                         value={selectedPermission}
-                        onChange={(e) => setSelectedPermission(e.target.value)}
+                        onChange={(e) =>
+                            setSelectedPermission(e.target.value)
+                        }
                     >
                         <option value="">Select Permission</option>
+
                         {availablePermissions.map((permission) => (
-                            <option key={permission.id} value={permission.id}>
+                            <option
+                                key={permission.id}
+                                value={permission.id}
+                            >
                                 {permission.name} ({permission.codename})
                             </option>
                         ))}
@@ -258,13 +352,20 @@ function RolePermissions() {
                     type="button"
                     className="common-btn common-btn-primary"
                     onClick={handleAssign}
-                    disabled={saving || !selectedRole || !selectedPermission}
+                    disabled={
+                        saving ||
+                        !selectedRole ||
+                        !selectedPermission
+                    }
                 >
                     {saving ? "Assigning..." : "Assign Permission"}
                 </button>
 
                 {selectedRole && availablePermissions.length === 0 && (
-                    <p>All available permissions are already assigned to this role.</p>
+                    <p>
+                        All available permissions are already assigned to
+                        this role.
+                    </p>
                 )}
             </div>
 
@@ -295,9 +396,16 @@ function RolePermissions() {
                                             <button
                                                 type="button"
                                                 className="common-btn common-btn-primary"
-                                                onClick={() => handleRemove(assignment)}
+                                                onClick={() =>
+                                                    handleRemove(assignment)
+                                                }
+                                                disabled={
+                                                    removingId === assignment.id
+                                                }
                                             >
-                                                Remove
+                                                {removingId === assignment.id
+                                                    ? "Removing..."
+                                                    : "Remove"}
                                             </button>
                                         </td>
                                     </tr>
@@ -313,6 +421,15 @@ function RolePermissions() {
                     </table>
                 </div>
             </div>
+
+            <Modal
+                isOpen={modalOpen}
+                title={modalTitle}
+                message={modalMessage}
+                type={modalType}
+                onClose={handleModalClose}
+                onConfirm={handleModalConfirm}
+            />
         </div>
     );
 }

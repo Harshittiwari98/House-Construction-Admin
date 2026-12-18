@@ -246,18 +246,69 @@ function Dashboard() {
     };
   }, []);
 
+  // Payment calculations
   const receivedAmount = data.payments
     .filter((payment) => payment.status === "paid")
-    .reduce((total, payment) => total + Number(payment.amount || 0), 0);
+    .reduce(
+      (total, payment) => total + Number(payment.amount || 0),
+      0
+    );
 
   const pendingAmount = data.payments
     .filter((payment) => payment.status === "pending")
-    .reduce((total, payment) => total + Number(payment.amount || 0), 0);
+    .reduce(
+      (total, payment) => total + Number(payment.amount || 0),
+      0
+    );
 
-  const activeSites = data.sites.filter(
-    (site) => site.status === "active"
+  // User counts
+  const activeUsers = data.users.filter(
+    (user) => user.is_active === true
   ).length;
 
+  const inactiveUsers = data.users.filter(
+    (user) => user.is_active === false
+  ).length;
+
+  // Project counts
+  // Active = planning + ongoing
+  // Inactive = completed + on-hold
+  const activeProjects = data.projects.filter((project) =>
+    ["planning", "ongoing"].includes(project.status?.toLowerCase())
+  ).length;
+
+  const inactiveProjects = data.projects.filter((project) =>
+    ["completed", "on-hold"].includes(project.status?.toLowerCase())
+  ).length;
+
+  // Worker counts
+  const activeWorkers = data.workers.filter(
+    (worker) => worker.status?.toLowerCase() === "active"
+  ).length;
+
+  const inactiveWorkers = data.workers.filter(
+    (worker) => worker.status?.toLowerCase() === "inactive"
+  ).length;
+
+  // Vendor counts
+  const activeVendors = data.vendors.filter(
+    (vendor) => vendor.status?.toLowerCase() === "active"
+  ).length;
+
+  const inactiveVendors = data.vendors.filter(
+    (vendor) => vendor.status?.toLowerCase() === "inactive"
+  ).length;
+
+  // Site counts
+  const activeSites = data.sites.filter(
+    (site) => site.status?.toLowerCase() === "active"
+  ).length;
+
+  const inactiveSites = data.sites.filter(
+    (site) => site.status?.toLowerCase() === "inactive"
+  ).length;
+
+  // Recent projects
   const recentProjects = [...data.projects]
     .sort(
       (a, b) =>
@@ -266,6 +317,7 @@ function Dashboard() {
     )
     .slice(0, 5);
 
+  // Recent activities
   const recentActivities = [...data.activities]
     .sort(
       (a, b) =>
@@ -313,31 +365,71 @@ function Dashboard() {
         {!loading && !error && (
           <>
 
-            {/* Statistics */}
+            {/* Main Statistics */}
             <div className="stats">
 
+              {/* Total Projects */}
               <div className="stat-card">
                 <p>Total Projects</p>
                 <h2>{data.projects.length}</h2>
-                <small>Registered construction projects</small>
+
+                <div className="status-counts">
+                  <span className="active-count">
+                    Active: {activeProjects}
+                  </span>
+
+                  <span className="inactive-count">
+                    Inactive: {inactiveProjects}
+                  </span>
+                </div>
               </div>
 
+              {/* Total Users */}
               <div className="stat-card">
                 <p>Total Users</p>
                 <h2>{data.users.length}</h2>
-                <small>Registered system users</small>
+
+                <div className="status-counts">
+                  <span className="active-count">
+                    Active: {activeUsers}
+                  </span>
+
+                  <span className="inactive-count">
+                    Inactive: {inactiveUsers}
+                  </span>
+                </div>
               </div>
 
+              {/* Total Workers */}
               <div className="stat-card">
                 <p>Total Workers</p>
                 <h2>{data.workers.length}</h2>
-                <small>Registered construction workers</small>
+
+                <div className="status-counts">
+                  <span className="active-count">
+                    Active: {activeWorkers}
+                  </span>
+
+                  <span className="inactive-count">
+                    Inactive: {inactiveWorkers}
+                  </span>
+                </div>
               </div>
 
+              {/* Total Vendors */}
               <div className="stat-card">
                 <p>Total Vendors</p>
                 <h2>{data.vendors.length}</h2>
-                <small>Registered vendors</small>
+
+                <div className="status-counts">
+                  <span className="active-count">
+                    Active: {activeVendors}
+                  </span>
+
+                  <span className="inactive-count">
+                    Inactive: {inactiveVendors}
+                  </span>
+                </div>
               </div>
 
             </div>
@@ -355,29 +447,28 @@ function Dashboard() {
 
             {/* Site Summary */}
             <div className="dashboard-section">
-
               <h3>Site Summary</h3>
 
               <div className="stats dashboard-summary-grid">
-
                 <div className="stat-card">
                   <p>Total Sites</p>
                   <h2>{data.sites.length}</h2>
-                  <small>Registered construction sites</small>
-                </div>
 
-                <div className="stat-card">
-                  <p>Active Sites</p>
-                  <h2>{activeSites}</h2>
-                  <small>Currently active sites</small>
-                </div>
+                  <div className="status-counts">
+                    <span className="active-count">
+                      Active: {activeSites}
+                    </span>
 
+                    <span className="inactive-count">
+                      Inactive: {inactiveSites}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
             {/* Payment Summary */}
             <div className="dashboard-section">
-
               <h3>Payment Summary</h3>
 
               <div className="stats dashboard-summary-grid">
@@ -399,7 +490,6 @@ function Dashboard() {
 
             {/* Recent Projects */}
             <div className="table-card">
-
               <h3>Recent Projects</h3>
 
               <table>
@@ -424,23 +514,25 @@ function Dashboard() {
                         <td>{project.project_name}</td>
                         <td>{project.project_location}</td>
                         <td>
-                          <span className={`status ${getStatusClass(project.status)}`}>
+                          <span
+                            className={`status ${getStatusClass(project.status)}`}
+                          >
                             {project.status}
                           </span>
                         </td>
                         <td>{formatDate(project.start_date)}</td>
-                        <td>{formatDate(project.expected_completion_date)}</td>
+                        <td>
+                          {formatDate(project.expected_completion_date)}
+                        </td>
                       </tr>
                     ))
                   )}
                 </tbody>
               </table>
-
             </div>
 
             {/* Recent Activities */}
             <div className="table-card">
-
               <h3>Recent Activities</h3>
 
               <table>
@@ -469,11 +561,13 @@ function Dashboard() {
                         <td>{activity.description}</td>
                         <td>{formatDate(activity.created_at)}</td>
                         <td>
-                          <span className={`status ${
-                            activity.status === "success"
-                              ? "completed"
-                              : "pending"
-                          }`}>
+                          <span
+                            className={`status ${
+                              activity.status === "success"
+                                ? "completed"
+                                : "pending"
+                            }`}
+                          >
                             {activity.status}
                           </span>
                         </td>
@@ -482,7 +576,6 @@ function Dashboard() {
                   )}
                 </tbody>
               </table>
-
             </div>
 
           </>

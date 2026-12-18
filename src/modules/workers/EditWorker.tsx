@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface WorkerForm {
   worker_name: string;
@@ -39,13 +40,33 @@ function EditWorker() {
   const [sites, setSites] = useState<Site[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState<"success" | "error">("error");
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: "success" | "error"
+  ) => {
+    setModalTitle(title);
+    setModalMessage(message);
+    setModalType(type);
+    setModalOpen(true);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        const token = sessionStorage.getItem("accessToken");
+      const token = sessionStorage.getItem("accessToken");
 
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      try {
         const [workerResponse, sitesResponse] = await Promise.all([
           fetch(`http://127.0.0.1:8000/api/workers/${id}/`, {
             headers: { Authorization: `Bearer ${token}` },
@@ -64,7 +85,11 @@ function EditWorker() {
         }
 
         const worker = await workerResponse.json();
-        const siteData: Site[] = await sitesResponse.json();
+        const siteData = await sitesResponse.json();
+
+        const siteList: Site[] = Array.isArray(siteData)
+          ? siteData
+          : siteData.results || [];
 
         setFormData({
           worker_name: worker.worker_name || "",
@@ -78,10 +103,12 @@ function EditWorker() {
           status: worker.status || "active",
         });
 
-        setSites(siteData);
+        setSites(siteList);
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong."
+        showModal(
+          "Error",
+          err instanceof Error ? err.message : "Something went wrong.",
+          "error"
         );
       } finally {
         setLoading(false);
@@ -89,7 +116,7 @@ function EditWorker() {
     };
 
     fetchData();
-  }, [id]);
+  }, [id, navigate]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -106,12 +133,17 @@ function EditWorker() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
     setSaving(true);
-    setError("");
 
     try {
-      const token = sessionStorage.getItem("accessToken");
-
       const response = await fetch(
         `http://127.0.0.1:8000/api/workers/${id}/`,
         {
@@ -131,31 +163,80 @@ function EditWorker() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(JSON.stringify(errorData));
+
+        const message =
+          typeof errorData === "object" && errorData !== null
+            ? Object.entries(errorData)
+                .map(([field, errors]) =>
+                  `${field}: ${
+                    Array.isArray(errors)
+                      ? errors.join(", ")
+                      : String(errors)
+                  }`
+                )
+                .join("\n")
+            : "Failed to update worker.";
+
+        throw new Error(message);
       }
 
-      alert("Worker updated successfully!");
-      navigate("/workers");
+      showModal(
+        "Success",
+        "Worker updated successfully!",
+        "success"
+      );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to update worker."
+      showModal(
+        "Error",
+        err instanceof Error ? err.message : "Failed to update worker.",
+        "error"
       );
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
-    return <div className="common-page"><p>Loading worker details...</p></div>;
-  }
+  const handleModalClose = () => {
+    setModalOpen(false);
 
-  if (error && !formData.worker_name) {
+    if (modalType === "success") {
+      navigate("/workers");
+    }
+  };
+
+  if (loading) {
     return (
       <div className="common-page">
-        <p>{error}</p>
-        <Link to="/workers" className="common-btn common-btn-secondary">
+        <p>Loading worker details...</p>
+
+        <Modal
+          isOpen={modalOpen}
+          title={modalTitle}
+          message={modalMessage}
+          type={modalType}
+          onClose={handleModalClose}
+        />
+      </div>
+    );
+  }
+
+  if (!formData.worker_name) {
+    return (
+      <div className="common-page">
+        <Link
+          to="/workers"
+          className="common-btn common-btn-secondary"
+        >
           Back to Workers
         </Link>
+
+        <Modal
+          isOpen={modalOpen}
+          title={modalTitle}
+          message={modalMessage}
+          type={modalType}
+          onClose={handleModalClose}
+        />
       </div>
     );
   }
@@ -168,14 +249,15 @@ function EditWorker() {
           <p>Update worker information</p>
         </div>
 
-        <Link to="/workers" className="common-btn common-btn-secondary">
+        <Link
+          to="/workers"
+          className="common-btn common-btn-secondary"
+        >
           Back to Workers
         </Link>
       </div>
 
       <div className="common-card">
-        {error && <p>{error}</p>}
-
         <form onSubmit={handleSubmit}>
           <div className="common-form-grid">
             <div>
@@ -227,6 +309,7 @@ function EditWorker() {
                 required
               >
                 <option value="">Select Site</option>
+
                 {sites.map((site) => (
                   <option key={site.id} value={site.id}>
                     {site.site_name}
@@ -291,6 +374,14 @@ function EditWorker() {
           </button>
         </form>
       </div>
+
+      <Modal
+        isOpen={modalOpen}
+        title={modalTitle}
+        message={modalMessage}
+        type={modalType}
+        onClose={handleModalClose}
+      />
     </div>
   );
 }

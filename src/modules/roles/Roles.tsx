@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Modal from "../../components/common/Modal";
 
 interface Role {
   id: number;
@@ -10,21 +11,62 @@ interface Role {
   updated_at: string;
 }
 
+type ModalType = "success" | "error" | "confirm";
+
+interface ModalState {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  type: ModalType;
+  onConfirm?: () => void;
+}
+
 function Roles() {
   const navigate = useNavigate();
 
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const [modal, setModal] = useState<ModalState>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "success",
+  });
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const rolesPerPage = 10;
+
+  const showModal = (
+    title: string,
+    message: string,
+    type: ModalType,
+    onConfirm?: () => void
+  ) => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+      onConfirm,
+    });
+  };
+
+  const closeModal = () => {
+    setModal((prev) => ({
+      ...prev,
+      isOpen: false,
+    }));
+  };
 
   useEffect(() => {
     const fetchRoles = async () => {
       const accessToken = sessionStorage.getItem("accessToken");
 
       if (!accessToken) {
-        setError("Session expired. Please login again.");
-        setLoading(false);
+        navigate("/login", { replace: true });
         return;
       }
 
@@ -47,31 +89,30 @@ function Roles() {
         setRoles(data);
       } catch (err) {
         console.error(err);
-        setError("Unable to load roles from the server.");
+
+        showModal(
+          "Error",
+          "Unable to load roles from the server.",
+          "error"
+        );
       } finally {
         setLoading(false);
       }
     };
 
     fetchRoles();
-  }, []);
+  }, [navigate]);
 
-  const handleDelete = async (role: Role) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete the "${role.name}" role?`
-    );
-
-    if (!confirmed) return;
-
+  // Delete role API
+  const deleteRole = async (role: Role) => {
     const accessToken = sessionStorage.getItem("accessToken");
 
     if (!accessToken) {
-      navigate("/login");
+      navigate("/login", { replace: true });
       return;
     }
 
     setDeletingId(role.id);
-    setError("");
 
     try {
       const response = await fetch(
@@ -85,10 +126,16 @@ function Roles() {
       );
 
       if (!response.ok) {
-        const data = await response.json();
-        setError(
-          data.detail || "Unable to delete this role."
-        );
+        let message = "Unable to delete this role.";
+
+        try {
+          const data = await response.json();
+          message = data.detail || JSON.stringify(data);
+        } catch {
+          // Keep the default error message.
+        }
+
+        showModal("Delete Failed", message, "error");
         return;
       }
 
@@ -96,14 +143,57 @@ function Roles() {
         previousRoles.filter((item) => item.id !== role.id)
       );
 
-      alert("Role deleted successfully!");
+      showModal(
+        "Success",
+        "Role deleted successfully!",
+        "success"
+      );
     } catch (err) {
       console.error(err);
-      setError("Unable to connect to the backend server.");
+
+      showModal(
+        "Error",
+        "Unable to connect to the backend server.",
+        "error"
+      );
     } finally {
       setDeletingId(null);
     }
   };
+
+  // Show delete confirmation modal
+  const handleDelete = (role: Role) => {
+    showModal(
+      "Confirm Delete",
+      `Are you sure you want to delete the "${role.name}" role?`,
+      "confirm",
+      () => {
+        void deleteRole(role);
+      }
+    );
+  };
+
+  // Calculate pagination
+  const totalPages = Math.max(
+    1,
+    Math.ceil(roles.length / rolesPerPage)
+  );
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * rolesPerPage;
+  const endIndex = startIndex + rolesPerPage;
+
+  const currentRoles = roles.slice(startIndex, endIndex);
+
+  const pageNumbers = Array.from(
+    { length: totalPages },
+    (_, index) => index + 1
+  );
 
   return (
     <div className="common-page">
@@ -123,60 +213,107 @@ function Roles() {
           <h3>All Roles</h3>
         </div>
 
-        {error && <p>{error}</p>}
-
         {loading ? (
           <p>Loading roles...</p>
         ) : (
-          <div className="common-table-wrapper">
-            <table className="common-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Role Name</th>
-                  <th>Description</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {roles.length > 0 ? (
-                  roles.map((role) => (
-                    <tr key={role.id}>
-                      <td>{role.id}</td>
-                      <td>{role.name}</td>
-                      <td>{role.description || "-"}</td>
-                      <td>
-                        <Link
-                          to={`/roles/edit/${role.id}`}
-                          className="common-btn common-btn-secondary"
-                        >
-                          Edit
-                        </Link>{" "}
-
-                        <button
-                          type="button"
-                          className="common-btn common-btn-primary"
-                          onClick={() => handleDelete(role)}
-                          disabled={deletingId === role.id}
-                        >
-                          {deletingId === role.id
-                            ? "Deleting..."
-                            : "Delete"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
+          <>
+            <div className="common-table-wrapper">
+              <table className="common-table">
+                <thead>
                   <tr>
-                    <td colSpan={4}>No roles found.</td>
+                    <th>ID</th>
+                    <th>Role Name</th>
+                    <th>Description</th>
+                    <th>Actions</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+
+                <tbody>
+                  {currentRoles.length > 0 ? (
+                    currentRoles.map((role) => (
+                      <tr key={role.id}>
+                        <td>{role.id}</td>
+                        <td>{role.name}</td>
+                        <td>{role.description || "-"}</td>
+                        <td>
+                          <Link
+                            to={`/roles/edit/${role.id}`}
+                            className="common-btn common-btn-secondary"
+                          >
+                            Edit
+                          </Link>{" "}
+
+                          <button
+                            type="button"
+                            className="common-btn common-btn-primary"
+                            onClick={() => handleDelete(role)}
+                            disabled={deletingId === role.id}
+                          >
+                            {deletingId === role.id
+                              ? "Deleting..."
+                              : "Delete"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={4}>No roles found.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="pagination-container">
+              <div className="pagination-info">
+                Showing {roles.length === 0 ? 0 : startIndex + 1} to{" "}
+                {Math.min(endIndex, roles.length)} of {roles.length} roles
+              </div>
+
+              <div className="pagination-buttons">
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </button>
+
+                {pageNumbers.map((page) => (
+                  <button
+                    key={page}
+                    className={`pagination-btn ${
+                      currentPage === page ? "pagination-active" : ""
+                    }`}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
+
+      <Modal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+        onConfirm={modal.onConfirm}
+      />
     </div>
   );
 }
